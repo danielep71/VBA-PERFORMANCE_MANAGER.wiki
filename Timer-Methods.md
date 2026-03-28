@@ -1,0 +1,401 @@
+## Understanding the active timing method
+
+The class supports six timing methods.
+
+| Method ID | Backend | Notes |
+|---|---|---|
+| 1 | `Timer` | Seconds since midnight; rolls over every 24 hours |
+| 2 | `GetTickCount / GetTickCount64` | Uptime-based millisecond counter |
+| 3 | `timeGetTime` | Multimedia timer counter |
+| 4 | `timeGetSystemTime` | Millisecond source via `MMTIME` |
+| 5 | `QPC` | Recommended high-resolution timing backend |
+| 6 | `Now() * 86400` | Wall-clock timing, diagnostic use |
+
+The default path is:
+
+```vb
+cPM.StartTimer
+```
+
+which means:
+
+```vb
+cPM.StartTimer 5
+```
+
+So unless you specify otherwise, the class uses **QueryPerformanceCounter (QPC)**.
+
+---
+
+## Example: selecting a specific timing backend
+
+```vb
+Option Explicit
+
+Public Sub Demo_FirstRun_SpecificMethod()
+
+    Dim cPM         As cPerformanceManager
+    Dim ElapsedS    As Double
+
+    Set cPM = New cPerformanceManager
+
+    On Error GoTo CleanFail
+
+    'Example: use method 2.
+    cPM.StartTimer 2
+
+    Range("B1:B5000").Value = 123
+
+    ElapsedS = cPM.ElapsedSeconds
+
+    Debug.Print "Method ID      : " & cPM.ActiveMethodID
+    Debug.Print "Method name    : " & cPM.MethodName(cPM.ActiveMethodID)
+    Debug.Print "Elapsed seconds: " & Format$(ElapsedS, "0.000000000")
+
+CleanExit:
+    If Not cPM Is Nothing Then
+        cPM.ResetEnvironment
+        Set cPM = Nothing
+    End If
+    Exit Sub
+
+CleanFail:
+    Debug.Print "Error " & Err.Number & " - " & Err.Description
+    Resume CleanExit
+
+End Sub
+```
+
+This helps verify that:
+
+- the selected timing backend is being used
+- method names resolve correctly
+- the timing session is bound to the chosen backend
+
+---
+
+## Understanding session-bound timing
+
+One of the most important design features of `cPerformanceManager` is that timing is **session-bound**.
+
+That means:
+
+- `StartTimer` chooses the active method
+- later elapsed-time reads are expected to use that same method
+- mismatches are validated by the class
+
+### Valid usage
+
+```vb
+cPM.StartTimer 5
+Debug.Print cPM.ElapsedSeconds
+```
+
+### Also valid
+
+```vb
+cPM.StartTimer 5
+Debug.Print cPM.ElapsedSeconds(5)
+```
+
+### Invalid in strict mode
+
+```vb
+cPM.StartTimer 5
+Debug.Print cPM.ElapsedSeconds(2)
+```
+
+That last call tries to read elapsed time with a different method than the one that started the session.
+
+---
+
+## Strict mode behavior
+
+By default, the class starts in **strict mode**.
+
+That means invalid usage raises explicit errors instead of silently falling back.
+
+### Example
+
+```vb
+Option Explicit
+
+Public Sub Demo_StrictMode_Behavior()
+
+    Dim cPM As cPerformanceManager
+
+    Set cPM = New cPerformanceManager
+
+    On Error GoTo CleanFail
+
+    cPM.StrictMode = True
+    cPM.StartTimer 5
+
+    On Error Resume Next
+
+    Debug.Print cPM.ElapsedSeconds(2)
+
+    If Err.Number <> 0 Then
+        Debug.Print "Error number: " & Err.Number
+        Debug.Print "Error text  : " & Err.Description
+        Err.Clear
+    End If
+
+    On Error GoTo CleanFail
+
+CleanExit:
+    If Not cPM Is Nothing Then
+        cPM.ResetEnvironment
+        Set cPM = Nothing
+    End If
+    Exit Sub
+
+CleanFail:
+    Debug.Print "Error " & Err.Number & " - " & Err.Description
+    Resume CleanExit
+
+End Sub
+```
+
+### Why this matters
+
+Strict mode is useful because it catches mistakes early, especially when:
+
+- benchmarking multiple blocks
+- switching timing methods during development
+- maintaining reusable performance instrumentation code
+
+---
+
+## State inspection example
+
+The class exposes several inspection properties that are useful for diagnostics.
+
+```vb
+Option Explicit
+
+Public Sub Demo_StateInspection()
+
+    Dim cPM As cPerformanceManager
+
+    Set cPM = New cPerformanceManager
+
+    On Error GoTo CleanFail
+
+    cPM.StartTimer 5
+
+    Debug.Print "HasActiveSession = "; cPM.HasActiveSession
+    Debug.Print "ActiveMethodID   = "; cPM.ActiveMethodID
+    Debug.Print "MethodName       = "; cPM.MethodName(cPM.ActiveMethodID)
+    Debug.Print "T1               = "; cPM.T1
+
+    cPM.Pause 0.05, 1
+
+    Debug.Print "ElapsedSeconds   = "; cPM.ElapsedSeconds
+    Debug.Print "T2               = "; cPM.T2
+    Debug.Print "ET               = "; cPM.ET
+
+CleanExit:
+    If Not cPM Is Nothing Then
+        cPM.ResetEnvironment
+        Set cPM = Nothing
+    End If
+    Exit Sub
+
+CleanFail:
+    Debug.Print "Error " & Err.Number & " - " & Err.Description
+    Resume CleanExit
+
+End Sub
+```
+
+### What these properties mean
+
+- `HasActiveSession` tells you whether `StartTimer` has established a valid timing session.
+- `ActiveMethodID` tells you which timing backend is active.
+- `MethodName(...)` converts that numeric method into a readable label.
+- `T1` exposes the stored raw start timestamp.
+- `T2` exposes the stored raw end timestamp.
+- `ET` exposes the cached elapsed-seconds value.
+
+These are primarily **inspection and debugging surfaces**.
+
+---
+
+## Diagnostic properties
+
+The class also includes simple diagnostics for the underlying time sources.
+
+```vb
+Option Explicit
+
+Public Sub Demo_Diagnostics()
+
+    Dim cPM As cPerformanceManager
+
+    Set cPM = New cPerformanceManager
+
+    On Error GoTo CleanFail
+
+    Debug.Print cPM.Get_SystemTickInterval
+    Debug.Print cPM.QPC_Get_SystemTickInterval
+    Debug.Print cPM.QPC_FrequencyPerSecond
+    Debug.Print cPM.QPC_FrequencyPerSecond_Value
+
+CleanExit:
+    If Not cPM Is Nothing Then
+        cPM.ResetEnvironment
+        Set cPM = Nothing
+    End If
+    Exit Sub
+
+CleanFail:
+    Debug.Print "Error " & Err.Number & " - " & Err.Description
+    Resume CleanExit
+
+End Sub
+```
+
+These are useful when you want to inspect:
+
+- the nominal system clock increment
+- the effective QPC tick interval
+- the effective QPC frequency
+
+---
+
+## Recommended safe usage pattern
+
+Even though the class uses `Class_Terminate` as a fallback, the preferred pattern is still to **clean up explicitly**.
+
+Use this structure in real code:
+
+```vb
+Option Explicit
+
+Public Sub Demo_SafePattern()
+
+    Dim cPM As cPerformanceManager
+
+    On Error GoTo CleanFail
+
+    Set cPM = New cPerformanceManager
+
+    cPM.StartTimer 5
+
+    'Do work here.
+    Worksheets(1).UsedRange.Calculate
+
+    Debug.Print "Elapsed: " & cPM.ElapsedTime
+
+CleanExit:
+    If Not cPM Is Nothing Then
+        cPM.ResetEnvironment
+        Set cPM = Nothing
+    End If
+    Exit Sub
+
+CleanFail:
+    Debug.Print "Error " & Err.Number & " - " & Err.Description
+    Resume CleanExit
+
+End Sub
+```
+
+### Why this pattern is recommended
+
+It guarantees that:
+
+- timer-resolution requests are released properly
+- shared TW participation is ended deterministically
+- object cleanup happens even when runtime errors occur
+
+---
+
+## Troubleshooting
+
+### Problem: `ElapsedSeconds` raises an error before timing starts
+
+Cause:
+
+You called `ElapsedSeconds` before `StartTimer`.
+
+Fix:
+
+Always establish a timing session first.
+
+```vb
+cPM.StartTimer
+Debug.Print cPM.ElapsedSeconds
+```
+
+---
+
+### Problem: explicit method mismatch error
+
+Cause:
+
+You started the session with one method and requested elapsed time with another.
+
+Example:
+
+```vb
+cPM.StartTimer 5
+Debug.Print cPM.ElapsedSeconds(2)
+```
+
+Fix:
+
+Use the active method consistently.
+
+---
+
+### Problem: compile error related to TW procedures
+
+Cause:
+
+The class references shared TW manager procedures, but the supporting module is not present.
+
+Fix:
+
+Import the matching TW support module into the same VBA project.
+
+---
+
+### Problem: unexpected zero or unknown diagnostic value
+
+Cause:
+
+One of the underlying API calls may not be available, may have failed, or the host environment may not support the requested backend the way you expect.
+
+Fix:
+
+- verify you are on Windows
+- compile again
+- test method 5 first
+- use `StrictMode = True` while validating behavior
+
+---
+
+## What this page proved
+
+After completing this page, you should have verified that:
+
+- the class imports successfully
+- the project compiles successfully
+- the default timer path works
+- elapsed time can be read numerically and as text
+- active-session properties behave as expected
+- diagnostics print correctly
+- explicit cleanup works correctly
+
+---
+
+## What to do next
+
+Continue with the next wiki page for:
+
+- benchmarking patterns
+- timing-method comparison
+- TW suppression usage
+- best practices for reliable Excel performance measurements
