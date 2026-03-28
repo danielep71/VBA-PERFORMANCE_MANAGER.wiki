@@ -131,3 +131,67 @@ VBAProject
 │
 └─ Class Modules
     └─ cPerformanceManager
+```
+
+## Compile check
+
+After import, always run a compile check before using the class.
+
+In the VBA editor:
+
+- open the menu **Debug**
+- click **Compile VBAProject**
+
+### What success looks like
+
+If the project compiles without errors, the class has been imported correctly at the syntax level.
+
+### What common compile errors mean
+
+#### “Sub or Function not defined”
+
+This usually means one of the TW support procedures is missing, such as:
+
+- `PM_TW_BeginSession`
+- `PM_TW_EndSession`
+- `PM_TW_ActiveCount`
+
+#### API declaration errors
+
+This usually means the class was modified incorrectly or imported incompletely.
+
+#### Duplicate name errors
+
+This usually means you already have another class or module member with the same name in the project.
+
+---
+
+## First smoke test
+
+After the project compiles, run a small smoke test.
+
+Create a standard module and paste this procedure:
+
+```vb
+Option Explicit
+
+Public Sub SmokeTest_cPerformanceManager()
+
+    Dim cPM         As cPerformanceManager
+    Dim ElapsedS    As Double
+
+    Set cPM = New cPerformanceManager
+
+    cPM.StartTimer 5
+
+    Range("A1:A1000").Value = 1
+
+    ElapsedS = cPM.ElapsedSeconds
+
+    Debug.Print "Method: " & cPM.MethodName(cPM.ActiveMethodID)
+    Debug.Print "Elapsed seconds: " & Format$(ElapsedS, "0.000000000")
+
+    cPM.ResetEnvironment
+    Set cPM = Nothing
+
+End Sub
