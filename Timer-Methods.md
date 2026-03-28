@@ -956,20 +956,3 @@ If you are learning the class in order, a good progression is:
 4. explore methods 3 and 4 only after the core picture is clear
 
 That gives you the right mental model without overcomplicating the first experience.
-
----
-
-## What to do next
-
-After understanding the timer methods, the natural next page is:
-
-- **Core API**
-
-That page should explain the main public surface in detail:
-
-- `StartTimer`
-- `ElapsedSeconds`
-- `ElapsedTime`
-- session binding
-- cleanup pattern
-- correct calling sequence
