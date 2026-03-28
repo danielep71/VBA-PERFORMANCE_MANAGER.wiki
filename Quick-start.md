@@ -1,4 +1,4 @@
-## First run: minimal numeric timing example
+# First run: minimal numeric timing example
 
 Create a **standard module** and paste the following code.
 
@@ -54,7 +54,7 @@ This example demonstrates the smallest useful end-to-end timing flow:
 
 ---
 
-## First run: formatted elapsed time example
+# First run: formatted elapsed time example
 
 This second example shows the display-oriented API.
 
