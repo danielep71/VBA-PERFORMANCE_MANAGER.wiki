@@ -907,15 +907,3 @@ cPM.ET
 cPM.ResetEnvironment
 Set cPM = Nothing
 ```
-
----
-
-## What to do next
-
-After the Core API, the most natural next pages are:
-
-- **Diagnostics and Benchmark Helpers**
-- **Execution Control and Environment**
-- **Time-Waster Suppression**
-
-Those pages explain the secondary public surface beyond the core timing workflow.
