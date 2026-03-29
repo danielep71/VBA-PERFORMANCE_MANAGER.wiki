@@ -11,6 +11,7 @@
 - [[State Inspection and Debugging]]
 - [[Error Handling and Strict Mode]]
 - [[Examples and Usage Patterns]]
-- [[Benchmarking Guidance. Testing-and-Validation]]
+- [[Benchmarking Guidance]]
+- [[Testing-and-Validation]]
 - [[FAQ]]
 - [[Version-History]]
