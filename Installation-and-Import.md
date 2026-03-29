@@ -1,6 +1,6 @@
 # Installation and Import
 
-This page explains how to install `cPerformanceManager` into an Excel VBA project, which supporting modules it may depend on, and how to verify that the import was completed correctly.
+This page explains how to install `cPerformanceManager` into an Excel VBA project, which files are required, and how to verify that the import was completed correctly.
 
 This page is intentionally limited to **installation**, **project setup**, **module import**, and **compile verification**. Usage examples and API behavior are covered in later pages.
 
@@ -12,7 +12,7 @@ Use this page when you want to:
 
 - add `cPerformanceManager` to a workbook or add-in
 - understand which files are required
-- import the class into the VBA editor correctly
+- import the class and companion module correctly
 - verify that the project compiles after import
 - identify the most common setup mistakes early
 
@@ -36,7 +36,7 @@ The class includes conditional compilation for:
 - `VBA7` vs pre-`VBA7`
 - `Win64` vs `Win32`
 
-This means the code is designed to work in typical 32-bit and 64-bit Office environments on Windows, provided the code is imported as supplied and the required companion modules are also present when needed.
+This means the code is designed to work in typical 32-bit and 64-bit Office environments on Windows, provided the code is imported as supplied.
 
 ### Non-Windows note
 
@@ -46,39 +46,16 @@ Methods backed by Windows APIs are not applicable on non-Windows hosts. If the c
 
 ---
 
-## Files to import
+## Required files to import
 
-At minimum, import:
-
-- `cPerformanceManager.cls`
-
-Depending on how you use the class, you may also need one or more supporting standard modules.
-
-### Core timing only
-
-If you only want:
-
-- timer start/stop behavior
-- elapsed-time reads
-- diagnostics
-- pause utilities
-- QPC/system timing information
-
-then the main required file is:
+For the current documented version, import **both** of the following:
 
 - `cPerformanceManager.cls`
+- `M_cPM_TimeWasters.bas`
 
-### Shared TW control features
+### Why both files are required
 
-If you want to use any shared Excel “time-waster” control features such as:
-
-- `TW_Turn_OFF`
-- `TW_Turn_ON`
-- `TW_IsActive`
-- `TW_ActiveSessionCount`
-- TW-related cleanup through `ResetEnvironment`
-
-then you must also import the supporting **TW manager standard module** that provides the required procedures.
+The class directly references shared TW manager procedures exposed by the companion standard module.
 
 Those procedures are:
 
@@ -88,46 +65,25 @@ PM_TW_EndSession
 PM_TW_ActiveCount
 ```
 
-If those procedures are not present in the project, `cPerformanceManager` will not compile.
+Because those names are referenced directly by the class, the companion standard module is part of the current compile-time contract.
 
-### Optional helper modules
+This means:
 
-You may also import optional companion modules such as:
-
-- regression test modules
-- demo/example modules
-- validation helpers
-- documentation/demo utilities
-
-These are not required for the class itself, but they are strongly recommended during onboarding and validation.
+- the TW companion module is **not optional** for the published class
+- both files must be present in the same VBA project
+- if the companion module is missing, the project will not compile
 
 ---
 
-## Before you import
+## Optional companion files
 
-Before importing the class, decide which setup you want.
+You may also import optional support modules such as:
 
-### Minimal setup
+- regression test modules
+- example/demo modules
+- validation helpers
 
-Choose this when you only need timing and diagnostics.
-
-Import:
-
-- `cPerformanceManager.cls`
-
-### Full setup
-
-Choose this when you also want shared TW suppression behavior.
-
-Import:
-
-- `cPerformanceManager.cls`
-- the supporting TW manager standard module
-
-### Important note
-
-Do not assume that TW-related procedures are embedded inside the class itself.  
-The class is designed to cooperate with a **shared manager model** for Excel application-state suppression. That shared logic must exist in a standard module if you use the TW feature set.
+These are not required for the class to compile, but they are strongly recommended for onboarding and regression testing.
 
 ---
 
@@ -137,10 +93,10 @@ A typical exported package may contain files such as:
 
 - `cPerformanceManager.cls`
 - `M_cPM_TimeWasters.bas`
-- `M_cPM_Test.bas`
+- `M_cPM_RegressionTests.bas`
 - `M_cPM_Examples.bas`
 
-The exact names may vary, but the important distinction is:
+The important distinction is:
 
 - `.cls` = class module
 - `.bas` = standard module
@@ -195,17 +151,21 @@ with the name:
 cPerformanceManager
 ```
 
-### 5. Import required supporting standard modules
+### 5. Import the required companion standard module
 
-If you use shared TW control, import the supporting module that contains:
+Again choose:
 
-```vb
-PM_TW_BeginSession
-PM_TW_EndSession
-PM_TW_ActiveCount
+```text
+File > Import File...
 ```
 
-That module should appear under:
+Then select:
+
+```text
+M_cPM_TimeWasters.bas
+```
+
+After import, that module should appear under:
 
 ```text
 Modules
@@ -249,7 +209,7 @@ VBAProject
 │
 ├─ Modules
 │   ├─ M_cPM_TimeWasters
-│   ├─ M_cPM_Test
+│   ├─ M_cPM_RegressionTests
 │   └─ M_cPM_Examples
 │
 └─ Class Modules
@@ -259,24 +219,19 @@ VBAProject
 Your actual project may contain additional modules, but the important point is:
 
 - `cPerformanceManager` belongs under **Class Modules**
-- TW manager and test/example helpers belong under **Modules**
+- `M_cPM_TimeWasters` belongs under **Modules**
+- optional tests/examples also belong under **Modules**
 
 ---
 
 ## Dependency summary
 
-### Required for core timing
+### Required
 
 Import:
 
 - `cPerformanceManager.cls`
-
-### Required for TW control
-
-Import:
-
-- `cPerformanceManager.cls`
-- the supporting TW manager standard module
+- `M_cPM_TimeWasters.bas`
 
 ### Optional but recommended
 
@@ -308,228 +263,25 @@ If the project compiles successfully, the installation is structurally valid in 
 
 ---
 
+## Common compile failures
+
+Typical causes include:
+
+- missing `M_cPM_TimeWasters.bas`
+- renamed TW procedures that no longer match the class references
+- a manually edited API declaration branch
+- stale references left behind after refactoring
+- importing only the class and forgetting the required companion module
+
+---
+
 ## What a successful import looks like
 
 A successful import typically means all of the following are true:
 
 - `cPerformanceManager` appears under **Class Modules**
-- any required TW companion module appears under **Modules**
+- `M_cPM_TimeWasters` appears under **Modules**
 - `Debug > Compile VBAProject` completes without errors
 - the project can create a new instance of `cPerformanceManager`
 - simple test procedures run without missing-procedure or compile-time failures
-
----
-
-## Common reasons compilation may fail
-
-### 1. Missing TW manager procedures
-
-If the class references any of the following:
-
-```vb
-PM_TW_BeginSession
-PM_TW_EndSession
-PM_TW_ActiveCount
-```
-
-then the corresponding standard module must also be imported.
-
-If that supporting module is missing, the project will not compile.
-
-### 2. Imported into the wrong project
-
-If you have more than one workbook or add-in open, it is easy to import files into the wrong VBA project.
-
-Always verify that:
-
-- the correct workbook/add-in is selected in Project Explorer
-- the imported class appears in the expected project
-
-### 3. Saved in a non-macro format
-
-If the workbook is saved as `.xlsx`, VBA code is not preserved.
-
-Use a macro-enabled format such as:
-
-- `.xlsm`
-- `.xlam`
-- `.xlsb`
-
-### 4. Manual edits broke the declarations
-
-If the class was manually edited before import or after import, check that:
-
-- `PtrSafe` declarations are preserved in the `VBA7` branches
-- `LongLong` is only used in the correct conditional compilation branch
-- line continuations (`_`) are intact
-- API declaration signatures were not changed accidentally
-- procedure names still match all internal references
-
-### 5. Wrong host platform
-
-The class is intended for Windows-hosted VBA because it relies on Windows APIs such as:
-
-- `QueryPerformanceCounter`
-- `GetTickCount`
-- `timeGetTime`
-- `timeGetSystemTime`
-
-If you attempt to use the full class in a non-Windows host, API-backed features are not applicable.
-
----
-
-## First verification after import
-
-After import and compile, perform a basic structural check.
-
-### Confirm the class is visible
-
-In Project Explorer, verify that you can see:
-
-```text
-Class Modules
-    cPerformanceManager
-```
-
-### Confirm required support modules are visible
-
-If using TW control, verify that the standard module containing the shared TW manager procedures is present under:
-
-```text
-Modules
-```
-
-### Confirm the project compiles
-
-Use:
-
-```text
-Debug > Compile VBAProject
-```
-
-No compile errors should remain.
-
----
-
-## Minimal smoke test after import
-
-After the project compiles, you can run a minimal smoke test using a standard module.
-
-Paste this into a temporary standard module:
-
-```vb
-Option Explicit
-
-Public Sub SmokeTest_cPerformanceManager()
-
-    Dim cPM As cPerformanceManager
-
-    Set cPM = New cPerformanceManager
-
-    cPM.StartTimer 5
-    cPM.Pause 0.05, 1
-
-    Debug.Print "Method      : "; cPM.MethodName(cPM.ActiveMethodID)
-    Debug.Print "Elapsed (s) : "; Format$(cPM.ElapsedSeconds, "0.000000000")
-    Debug.Print "Elapsed txt : "; cPM.ElapsedTime
-
-    cPM.ResetEnvironment
-    Set cPM = Nothing
-
-End Sub
-```
-
-### Expected result
-
-The procedure should run without compile errors and should print something meaningful to the **Immediate Window**.
-
-Open the Immediate Window with:
-
-```text
-CTRL + G
-```
-
-You should see output similar to:
-
-```text
-Method      : QPC
-Elapsed (s) : 0.050123456
-Elapsed txt : 0:00:00 - 050 milliseconds - 123 microseconds - 456 nanoseconds
-```
-
-The exact values will vary by machine and workload.
-
----
-
-## Updating an existing installation
-
-If an older version of `cPerformanceManager` is already present in the project, use a clean replacement process.
-
-### Recommended update process
-
-1. Export your existing class/module files as a backup.
-2. Remove the old `cPerformanceManager` class from the project.
-3. Remove any old companion modules you intend to replace.
-4. Import the new `cPerformanceManager.cls`.
-5. Import the updated companion modules, if applicable.
-6. Re-compile the entire project.
-7. Re-run your smoke test or regression tests.
-
-### Why this is recommended
-
-This avoids problems caused by:
-
-- partial manual edits
-- stale companion modules
-- old procedure names that no longer match
-- hidden compile inconsistencies across versions
-
----
-
-## What not to do
-
-Avoid these installation mistakes:
-
-- importing the class into the wrong workbook project
-- forgetting the TW manager module while trying to use TW methods
-- saving the host workbook as `.xlsx`
-- manually editing API declarations unless you know exactly why
-- assuming a successful import is enough without performing a compile check
-
----
-
-## Installation checklist
-
-Use this as a final confirmation list.
-
-- [ ] `cPerformanceManager.cls` imported
-- [ ] required TW manager module imported, if TW features are used
-- [ ] workbook saved as `.xlsm`, `.xlsb`, or `.xlam`
-- [ ] project compiles successfully
-- [ ] class appears under **Class Modules**
-- [ ] smoke test runs successfully
-- [ ] Immediate Window output looks reasonable
-
----
-
-## What this page does not cover
-
-This page covers only:
-
-- installation
-- import
-- dependencies
-- compile verification
-- first structural validation
-
-The following topics are covered on later pages:
-
-- quick start usage
-- timer methods
-- core API behavior
-- diagnostics and benchmarking helpers
-- execution control and environment control
-- TW suppression behavior
-- strict mode and errors
-- examples, testing, and validation
 
