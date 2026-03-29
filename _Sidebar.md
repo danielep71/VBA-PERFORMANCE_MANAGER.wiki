@@ -13,5 +13,7 @@
 - [[Examples and Usage Patterns]]
 - [[Benchmarking Guidance]]
 - [[Testing-and-Validation]]
+- [[Architecture and Internal Design]]
 - [[FAQ]]
+- [[Known Limitations]]
 - [[Version-History]]
