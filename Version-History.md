@@ -13,7 +13,7 @@ If you later publish additional GitHub releases, expand this page incrementally 
 
 The class header currently documents:
 
-- **Version: 2.0**
+- **Version: 1.0**
 - **Updated: 2026-03-28**
 
 This page treats that as the current formal release baseline.
@@ -22,14 +22,14 @@ Earlier internal drafts, refactors, and unpublished iterations may have existed,
 
 ---
 
-# Version 2.0
+# Version 1.0
 
 **Release date:** 2026-03-28  
 **Status:** Current documented public baseline
 
 ## Summary
 
-Version 2.0 represents the current documented form of `cPerformanceManager` with:
+Version 1.0 represents the current documented form of `cPerformanceManager` with:
 
 - a session-bound timing model
 - multiple timing backends
