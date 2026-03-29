@@ -77,7 +77,7 @@ Method `5` (`QPC`) is the documented default and recommended primary benchmark b
 
 ### Diagnostics and benchmark helpers
 
-Version 2.0 includes documented diagnostic and helper surfaces such as:
+Version 1.0 includes documented diagnostic and helper surfaces such as:
 
 - `OverheadMeasurement_Seconds`
 - `OverheadMeasurement_Text`
@@ -88,14 +88,14 @@ Version 2.0 includes documented diagnostic and helper surfaces such as:
 
 ### Execution-control support
 
-Version 2.0 includes:
+Version 1.0 includes:
 
 - `Pause`
 - `ResetEnvironment`
 
 ### Shared TW participation
 
-Version 2.0 includes shared Excel time-waster suppression support through:
+Version 1.0 includes shared Excel time-waster suppression support through:
 
 - `TW_Turn_OFF`
 - `TW_Turn_ON`
@@ -106,7 +106,7 @@ These rely on the supporting shared TW manager module.
 
 ### State inspection surfaces
 
-Version 2.0 exposes internal state for diagnostics and regression validation through:
+Version 1.0 exposes internal state for diagnostics and regression validation through:
 
 - `T1`
 - `T2`
@@ -134,9 +134,9 @@ This organization supports maintainability and GitHub-friendly documentation.
 
 ---
 
-## Design direction reflected in version 2.0
+## Design direction reflected in version 1.0
 
-Version 2.0 reflects a design that is more than a simple timer wrapper.
+Version 1.0 reflects a design that is more than a simple timer wrapper.
 
 Its documented direction includes:
 
@@ -145,128 +145,3 @@ Its documented direction includes:
 - method-consistent elapsed validation
 - multi-backend timing under one interface
 - a structured internal architecture suitable for documentation and regression testing
-
----
-
-## Documentation status in version 2.0
-
-Version 2.0 is the baseline around which the GitHub documentation set is being organized, including pages such as:
-
-- Installation and Import
-- Quick Start
-- Timer Methods
-- Core API
-- Diagnostics and Benchmark Helpers
-- Execution Control and Environment
-- Time-Wasters Suppression
-- State Inspection and Debugging
-- Error Handling and Strict Mode
-- Examples and Usage Patterns
-- Benchmarking Guidance
-- Testing and Validation
-- Architecture and Internal Design
-- FAQ
-- Known Limitations
-- Version History
-
----
-
-# Pre-publication evolution
-
-Earlier internal development almost certainly included incremental refactoring and naming cleanup before the current documented release baseline.
-
-However, those changes are **not** currently recorded here as formal public versions.
-
-## Why this section is intentionally limited
-
-A good version-history page should be accurate.
-If earlier internal revisions were not published with clear release boundaries, it is better to avoid inventing a retrospective changelog.
-
----
-
-# How to maintain this page going forward
-
-For future releases, add a new section at the top using a structure like this:
-
-```md
-# Version 2.1
-
-**Release date:** YYYY-MM-DD  
-**Status:** Current release
-
-## Summary
-
-Short description of what changed.
-
-## Added
-
-- New feature
-- New property
-- New helper
-
-## Changed
-
-- Renamed member
-- Refined behavior
-- Improved documentation
-
-## Fixed
-
-- Bug fix
-- Validation fix
-- Cleanup fix
-
-## Notes
-
-Any important release notes or migration guidance.
-```
-
-This will keep the history clean and release-oriented.
-
----
-
-# Suggested future release categories
-
-When you publish future versions, organize changes under categories such as:
-
-- **Added**
-- **Changed**
-- **Fixed**
-- **Deprecated**
-- **Documentation**
-- **Internal refactor**
-
-That makes the changelog easier to maintain and easier for users to scan.
-
----
-
-# Suggested tag alignment
-
-If you create GitHub releases, it is a good idea to align:
-
-- the class header version
-- the GitHub release tag
-- the Version History page
-- the README release language
-
-For example:
-
-- class header: `VERSION: 2.1`
-- Git tag: `v2.1`
-- release title: `cPerformanceManager v2.1`
-- wiki page entry: `Version 2.1`
-
-That keeps the project history coherent.
-
----
-
-# Summary
-
-At present, the documented formal baseline is:
-
-- **Version 2.0**
-- **Updated 2026-03-28**
-
-This page intentionally records that version conservatively and avoids inventing undocumented historical releases.
-
-Future public releases should be added incrementally with clear tags, dates, and categorized changes.
