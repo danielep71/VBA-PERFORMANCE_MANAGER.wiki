@@ -184,58 +184,6 @@ Version 1.0 is the baseline around which the GitHub documentation set is being o
 
 ---
 
-# Pre-publication evolution
-
-Earlier internal development almost certainly included incremental refactoring and naming cleanup before the current documented release baseline.
-
-However, those changes are **not** currently recorded here as formal public versions.
-
-## Why this section is intentionally limited
-
-A good version-history page should be accurate.
-If earlier internal revisions were not published with clear release boundaries, it is better to avoid inventing a retrospective changelog.
-
----
-
-# How to maintain this page going forward
-
-For future releases, add a new section at the top using a structure like this:
-
-```md
-# Version 1.1
-
-**Release date:** YYYY-MM-DD  
-**Status:** Current release
-
-## Summary
-
-Short description of what changed.
-
-## Added
-
-- New feature
-- New property
-- New helper
-
-## Changed
-
-- Renamed member
-- Refined behavior
-- Improved documentation
-
-## Fixed
-
-- Bug fix
-- Validation fix
-- Cleanup fix
-
-## Notes
-
-Anything important for users upgrading from the previous version.
-```
-
----
-
 # Current baseline summary
 
 The current public documentation baseline is:
