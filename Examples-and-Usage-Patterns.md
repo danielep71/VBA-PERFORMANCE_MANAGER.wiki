@@ -30,6 +30,7 @@ The most useful retained examples are:
 4. non-strict fallback behavior
 5. basic TW suppression
 6. safe cleanup pattern
+7. structured checkpoint/report output
 
 ## Example 1: basic timing (default QPC)
 
@@ -123,7 +124,7 @@ Option Explicit
 
 Public Sub Example_NonStrictMode()
 
-    Dim cPM      As cPerformanceManager
+    Dim cPM As cPerformanceManager
 
     Set cPM = New cPerformanceManager
 
@@ -198,6 +199,41 @@ CleanFail:
 End Sub
 ```
 
+## Example 7: structured checkpoints and report export
+
+```vb
+Option Explicit
+
+Public Sub Example_CheckpointReport()
+
+    Dim cPM As cPerformanceManager
+    Dim Arr As Variant
+
+    Set cPM = New cPerformanceManager
+
+    cPM.StartTimer 5
+    cPM.SetRunLabel "ImportWorkflow"
+
+    Range("A1:A10000").Value = 1
+    cPM.Checkpoint "LoadValues"
+
+    Range("B1:B10000").Formula = "=ROW()"
+    cPM.Checkpoint "WriteFormulas"
+
+    Application.Calculate
+    cPM.Checkpoint "Recalculate", "Full workbook calculation pass"
+
+    Debug.Print cPM.ReportAsText
+
+    Arr = cPM.ReportAsArray
+    Worksheets(1).Range("D3").Resize(UBound(Arr, 1), UBound(Arr, 2)).Value = Arr
+
+    cPM.ResetEnvironment
+    Set cPM = Nothing
+
+End Sub
+```
+
 ## Final recommendation
 
 If you only remember one pattern from this page, make it this:
@@ -208,3 +244,9 @@ If you only remember one pattern from this page, make it this:
 4. read `ElapsedSeconds` or `ElapsedTime`
 5. always call `ResetEnvironment`
 6. release the object
+
+If you need sub-measurements inside one run, add:
+
+7. optional `SetRunLabel`
+8. `Checkpoint`
+9. `ReportAsArray` or `ReportAsText`

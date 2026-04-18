@@ -5,6 +5,7 @@
 - [[Quick Start|Quick-start]]
 - [[Timer Methods|Timer-Methods]]
 - [[Core API|Core-API]]
+- [[Checkpoint and Reporting|Checkpoint-and-Reporting]]
 - [[Diagnostics and Benchmark Helpers|Diagnostics-and-Benchmark-Helpers]]
 - [[Execution Control and Environment|Execution-Control-and-Environment]]
 - [[Time-Waster Suppression|Time-Waster-Suppression]]

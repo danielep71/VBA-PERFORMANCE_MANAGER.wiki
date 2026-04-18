@@ -19,7 +19,8 @@ That means a timing operation is a small structured session:
 3. run the workload
 4. read the elapsed time
 5. optionally inspect state or diagnostics
-6. clean up environment changes
+6. optionally capture checkpoints
+7. clean up environment changes
 
 ## The three most important members
 
@@ -60,6 +61,49 @@ Debug.Print cPM.ElapsedTime([iMethod], [ElapsedSecondsIn])
 
 It can also format an already measured numeric elapsed value without taking a second timing sample.
 
+## Additional public surfaces
+
+### Session / state inspection
+
+- `T1 As Double`
+- `T2 As Double`
+- `ET As Double`
+- `ActiveMethodID As Integer`
+- `HasActiveSession As Boolean`
+- `MethodName(ByVal Idx As Integer) As String`
+- `StrictMode As Boolean`
+
+### Execution control / environment
+
+- `Pause(ByVal dSeconds As Double, Optional ByVal iMethod As Integer = 1)`
+- `ResetEnvironment()`
+
+### Time-waster suppression
+
+- `TW_Turn_OFF(Optional ByVal Except As TW_Enum = TW_Enum.None)`
+- `TW_Turn_ON()`
+- `TW_IsActive As Boolean`
+- `TW_ActiveSessionCount As Long`
+
+### Diagnostics / benchmark helpers
+
+- `OverheadMeasurement_Seconds`
+- `OverheadMeasurement_Text`
+- `Get_SystemTickInterval`
+- `QPC_Get_SystemTickInterval`
+- `QPC_FrequencyPerSecond`
+- `QPC_FrequencyPerSecond_Value`
+
+### Structured checkpoint / reporting surface
+
+- `SetRunLabel(ByVal RunLabel As String)`
+- `RunLabel As String`
+- `Checkpoint(ByVal CheckpointName As String, Optional ByVal NoteText As String = vbNullString)`
+- `CheckpointCount As Long`
+- `ClearCheckpoints()`
+- `ReportAsArray() As Variant`
+- `ReportAsText() As String`
+
 ## Normal calling sequence
 
 ```vb
@@ -88,8 +132,9 @@ A timing session stores:
 - the start timestamp
 - whether a session is active
 - internal state needed for elapsed evaluation
+- structured checkpoint / reporting state
 
-This prevents accidental misuse such as starting with one backend and reading with another.
+This prevents accidental misuse such as starting with one backend and reading with another, and it keeps checkpoint data tied to one timing run.
 
 ## Recommended safe pattern
 
@@ -123,3 +168,5 @@ CleanFail:
 
 End Sub
 ```
+
+For structured reporting examples, see [[Checkpoint and Reporting|Checkpoint-and-Reporting]].

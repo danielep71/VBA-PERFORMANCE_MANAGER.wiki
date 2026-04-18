@@ -33,3 +33,13 @@ These are optional but useful:
 ## First verification step
 
 After import, go to [[Quick Start|Quick-start]] and run the first small timing example.
+
+## Optional deeper validation
+
+If you imported the regression harness, run the regression suite from the `/test` folder to validate:
+
+- core timing
+- strict vs non-strict behavior
+- pause helpers
+- TW lifecycle
+- checkpoint/reporting surfaces

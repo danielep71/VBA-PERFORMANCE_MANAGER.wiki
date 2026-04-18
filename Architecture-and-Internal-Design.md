@@ -10,6 +10,7 @@ It is a **session-bound timing and execution-control component** with:
 - optional Excel environment suppression
 - diagnostic surfaces
 - explicit cleanup behavior
+- structured checkpoint / report state
 
 ## Design goals
 
@@ -20,7 +21,8 @@ The class is designed around a few core goals:
 3. Expose both numeric and human-readable elapsed-time outputs.
 4. Support Excel environment control through shared TW management.
 5. Keep cleanup explicit and deterministic.
-6. Preserve sufficient internal visibility for diagnostics and regression testing.
+6. Support structured checkpoint capture and export within a timing session.
+7. Preserve sufficient internal visibility for diagnostics and regression testing.
 
 ## High-level architecture
 
@@ -32,9 +34,11 @@ At a high level, the class is organized into these internal layers:
 - Diagnostics / benchmark helpers
 - Execution control / environment
 - Shared time-waster control
+- Checkpoints / structured reporting
 - Session / validation helpers
 - Timing source helpers
 - Timing capture / alignment helpers
+- Checkpoint / report helper routines
 
 ## Why the class is stateful
 
@@ -48,6 +52,8 @@ A stateful design makes it possible to support:
 - cache / inspection exposure
 - deterministic environment cleanup
 - per-instance TW participation tracking
+- structured checkpoint accumulation
+- per-session run labels and report export
 
 ## Why the public surface mixes timing and execution control
 
@@ -57,7 +63,29 @@ The class combines:
 - environment suppression
 - pause helpers
 - diagnostics
+- checkpoint/reporting
 
 This is deliberate.
 It is not just a raw timer.
 It is a **performance manager** for benchmark-oriented and performance-aware VBA workflows.
+
+## Structured reporting layer
+
+A newer internal layer stores checkpoint rows captured during the current session.
+
+Each checkpoint row stores:
+
+- sequence number
+- checkpoint name
+- optional note
+- delta seconds
+- cumulative seconds
+- method metadata
+- optional run label
+
+This reporting layer allows the class to provide both:
+
+- a machine-readable export (`ReportAsArray`)
+- a human-readable export (`ReportAsText`)
+
+without pushing that responsibility into every caller.

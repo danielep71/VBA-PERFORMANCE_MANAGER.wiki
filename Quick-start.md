@@ -45,4 +45,5 @@ After the first example works, continue with:
 
 - [[Timer Methods|Timer-Methods]]
 - [[Core API|Core-API]]
+- [[Checkpoint and Reporting|Checkpoint-and-Reporting]]
 - [[Examples and Usage Patterns|Examples-and-Usage-Patterns]]

@@ -9,7 +9,7 @@ These members are especially useful when you want to:
 - inspect raw timestamps
 - compare formatted and numeric elapsed results
 - debug session-lifecycle problems
-- understand what the class has cached internally
+- inspect checkpoint/report state
 
 ## Inspection surfaces
 
@@ -19,6 +19,8 @@ These members are especially useful when you want to:
 - `T1`
 - `T2`
 - `ET`
+- `RunLabel`
+- `CheckpointCount`
 
 ## Quick meaning map
 
@@ -30,6 +32,8 @@ These members are especially useful when you want to:
 | `T1` | `Double` | Last raw start timestamp |
 | `T2` | `Double` | Last raw end timestamp |
 | `ET` | `Double` | Last computed elapsed time in seconds |
+| `RunLabel` | `String` | Current session run label |
+| `CheckpointCount` | `Long` | Number of captured checkpoints in the current session |
 
 ## Complete state-dump example
 
@@ -49,9 +53,13 @@ Public Sub Example_StateDump()
     Debug.Print "T1               = "; cPM.T1
     Debug.Print "T2               = "; cPM.T2
     Debug.Print "ET               = "; cPM.ET
+    Debug.Print "RunLabel         = "; cPM.RunLabel
+    Debug.Print "CheckpointCount  = "; cPM.CheckpointCount
 
     cPM.StartTimer 5
+    cPM.SetRunLabel "Run A"
     cPM.Pause 0.05, 1
+    cPM.Checkpoint "Phase 1"
 
     Debug.Print "ElapsedSeconds   = "; cPM.ElapsedSeconds
 
@@ -62,6 +70,8 @@ Public Sub Example_StateDump()
     Debug.Print "T1               = "; cPM.T1
     Debug.Print "T2               = "; cPM.T2
     Debug.Print "ET               = "; cPM.ET
+    Debug.Print "RunLabel         = "; cPM.RunLabel
+    Debug.Print "CheckpointCount  = "; cPM.CheckpointCount
     Debug.Print "ElapsedTime      = "; cPM.ElapsedTime
 
     cPM.ResetEnvironment

@@ -43,3 +43,13 @@ That affects system timer behavior more broadly than just the current class inst
 
 TW behavior requires the supporting shared module.
 The class will not compile if the corresponding procedures are missing.
+
+## Checkpoint/reporting state is session-bound
+
+Checkpoint data and run labels belong to the current timing session.
+A new `StartTimer` clears checkpoint/report state by design.
+
+## `ReportAsText` is developer-facing
+
+`ReportAsText` is intended for readable diagnostics.
+Use `ReportAsArray` when you need a machine-readable export surface.

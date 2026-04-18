@@ -16,6 +16,7 @@ The class provides:
 - benchmark-overhead estimation
 - pause / wait helpers
 - shared suppression of selected Excel “time-wasters”
+- structured checkpoints and report export surfaces
 
 Importantly, time-waster suppression is **not limited to timed benchmarks**.  
 It can also be used as a general-purpose Excel/VBA performance aid in heavy procedures even when no elapsed-time measurement is being taken.
@@ -40,6 +41,7 @@ The current documented repo structure is:
 - [[Quick Start|Quick-start]]
 - [[Timer Methods|Timer-Methods]]
 - [[Core API|Core-API]]
+- [[Checkpoint and Reporting|Checkpoint-and-Reporting]]
 - [[Diagnostics and Benchmark Helpers|Diagnostics-and-Benchmark-Helpers]]
 - [[Execution Control and Environment|Execution-Control-and-Environment]]
 - [[Time-Waster Suppression|Time-Waster-Suppression]]
