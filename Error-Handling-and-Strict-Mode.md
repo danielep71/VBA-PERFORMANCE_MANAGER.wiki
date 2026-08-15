@@ -1,6 +1,6 @@
 # 🚨 Error Handling and Strict Mode
 
-> **Every raised error number is a named constant. There are no magic numbers in the codebase.**
+> **Every raised error number is a named constant — no bare `vbObjectError` offset appears anywhere in the code.**
 
 <div align="center">
 

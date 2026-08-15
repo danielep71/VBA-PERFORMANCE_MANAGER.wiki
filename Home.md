@@ -52,7 +52,7 @@ It documents:
 > [!IMPORTANT]
 > **This is a timing *session manager*, not a `Timer()` wrapper.**
 >
-> A backend is bound when the session starts, and every elapsed-time read is validated against that same backend. Rollover arithmetic, backwards-clock detection, unsigned 32-bit conversion, timer-resolution lifecycle, and shared Excel state coordination are all handled explicitly rather than left to the caller.
+> A backend is bound when the session starts, and every elapsed-time read is validated against that same backend. Rollover arithmetic, unsigned 32-bit conversion, timer-resolution lifecycle, and shared Excel state coordination are all handled explicitly rather than left to the caller. Backwards-clock detection covers backends 2, 3, 4 and 6 — see [Known Limitations](Known-Limitations) for backend 1.
 
 ---
 

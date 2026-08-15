@@ -178,7 +178,7 @@ Storage starts at capacity 1 and **doubles**, keeping the amortised cost of `ReD
 | `+2200` – `+2202` | Shared TW sessions |
 | `+2600` – `+2601` | Report output |
 
-Gaps between groups are intentional, so a new error can join any group without disturbing the others. All 23 are named constants — there are no magic numbers in the codebase.
+Gaps between groups are intentional, so a new error can join any group without disturbing the others. All 23 are named constants, so no bare `vbObjectError` offset appears anywhere in the code. Timing-method identifiers 1–6 remain numeric literals; naming those is tracked in [#13](https://github.com/danielep71/vba-performance_manager/issues/13).
 
 ---
 

@@ -33,7 +33,9 @@ Debug.Print "Resolution floor: " & Format$(cPM.Stats_Min(Overhead), "0.000000000
 ```
 
 > [!TIP]
-> **The minimum is your practical resolution floor.** Intervals shorter than it cannot be measured meaningfully with that backend on that machine.
+> **The minimum is your observed empty-cycle floor**, not the clock's resolution. It contains the start read, the end read, class dispatch and loop overhead. Intervals shorter than it cannot be measured meaningfully on that machine.
+>
+> For the clock's own granularity, read `QPC_Get_SystemTickInterval` separately.
 
 ### The legacy route — mean only
 

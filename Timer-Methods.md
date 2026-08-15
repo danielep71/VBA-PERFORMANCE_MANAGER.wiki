@@ -171,7 +171,7 @@ This makes the most common VBA timing bug — measuring with one clock and readi
 | Wall-clock stamps rather than durations | **6** |
 
 > [!TIP]
-> Before benchmarking anything small, establish your resolution floor:
+> Before benchmarking anything small, establish your observed empty-cycle floor:
 > ```vb
 > Debug.Print cPM.Stats_Min(cPM.MeasureOverhead_Samples(1000, 10))
 > ```

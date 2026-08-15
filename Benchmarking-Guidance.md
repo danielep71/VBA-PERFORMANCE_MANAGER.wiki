@@ -88,7 +88,7 @@ S = cPM.MeasureProcedure("MyWorkload", 30, 3)    'discards 3, measures 30
 
 ---
 
-## 📏 6. Know your resolution floor
+## 📏 6. Know your empty-cycle floor
 
 ```vb
 Debug.Print cPM.Stats_Min(cPM.MeasureOverhead_Samples(1000, 10))
@@ -97,7 +97,9 @@ Debug.Print cPM.Stats_Min(cPM.MeasureOverhead_Samples(1000, 10))
 If your workload runs in less time than that, you are measuring the instrument. Either loop the work inside the measured procedure until it is comfortably above the floor, or accept that the number is noise.
 
 > [!NOTE]
-> `MeasureProcedure` calls through `Application.Run`, which costs tens of microseconds per call and is included in every sample. The harness suits work measured in **milliseconds or longer**.
+> `MeasureProcedure` calls through `Application.Run`, which adds a dispatch cost to every sample. Measure it on your own machine rather than assuming a figure. The harness suits work measured in **milliseconds or longer**.
+>
+> Note that `MeasureOverhead_Samples` does **not** dispatch through `Application.Run`, so it is not a matched baseline. For one, run `MeasureProcedure` against an empty `Public Sub` — a dedicated helper is tracked in [#7](https://github.com/danielep71/vba-performance_manager/issues/7).
 
 ---
 
@@ -195,7 +197,7 @@ End Sub
 - [ ] Warm-up iterations discarded
 - [ ] Median and minimum reported, mean only with spread
 - [ ] Contamination checked
-- [ ] Workload comfortably above the resolution floor
+- [ ] Workload comfortably above the observed empty-cycle floor
 - [ ] Suppression decision made deliberately and stated
 - [ ] State reset between runs
 - [ ] Comparisons made back to back on the same machine

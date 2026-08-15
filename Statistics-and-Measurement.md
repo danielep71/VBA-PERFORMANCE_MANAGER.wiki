@@ -61,7 +61,9 @@ Warm-up iterations run first and are discarded, so cold code paths and caches do
 > It cannot call class methods, `Private` procedures, or anything in a module declared `Option Private Module`. The target must be a plain `Public Sub`.
 
 > [!NOTE]
-> `Application.Run` itself costs tens of microseconds per call, and that cost is included in every sample. The harness suits work measured in **milliseconds or longer**. For faster work, subtract a baseline from `MeasureOverhead_Samples`.
+> `Application.Run` adds a dispatch cost to every sample. Measure it on your own machine rather than assuming a figure. The harness suits work measured in **milliseconds or longer**.
+>
+> `MeasureOverhead_Samples` measures the backend timing cycle only and does **not** dispatch through `Application.Run`, so it is not a matched baseline for `MeasureProcedure`. For one, run `MeasureProcedure` against an empty `Public Sub`; a dedicated helper is tracked in [#7](https://github.com/danielep71/vba-performance_manager/issues/7).
 
 Measurement runs on an **isolated worker instance**, so your own session, checkpoints, and run label are never disturbed.
 
@@ -86,7 +88,7 @@ Debug.Print "Resolution floor: " & Format$(cPM.Stats_Min(Overhead), "0.000000000
 ```
 
 > [!TIP]
-> **The minimum of this vector is your practical resolution floor.** Intervals shorter than it cannot be measured meaningfully with that backend. Run this once per machine before benchmarking anything small.
+> **The minimum of this vector is your observed empty-cycle floor**, not the clock's resolution. It contains the start read, the end read, class dispatch and loop overhead. Run this once per machine before benchmarking anything small, and read `QPC_Get_SystemTickInterval` for the clock's own granularity.
 
 ---
 

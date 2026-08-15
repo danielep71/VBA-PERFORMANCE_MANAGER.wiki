@@ -43,7 +43,7 @@ The headline addition is that benchmarking now returns **the full sample vector*
 | Area | Addition |
 |---|---|
 | Harness | `MeasureProcedure` — runs a named `Public Sub` N times, returns every per-run elapsed value |
-| Harness | `MeasureOverhead_Samples` — per-cycle backend overhead; its minimum is the resolution floor |
+| Harness | `MeasureOverhead_Samples` — per-cycle backend overhead; its minimum is the observed empty-cycle floor |
 | Statistics | `Stats_Median`, `Stats_Min`, `Stats_Max`, `Stats_Percentile`, `Stats_Mean`, `Stats_StdDev`, `Stats_CoefficientOfVariation`, `Stats_Count`, `Stats_Text` |
 | Statistics | `Stats_IsContaminated` — explicit warning when variance says a result should not be trusted |
 | API | Optional `RunLabel` argument on `StartTimer`, making run labelling atomic |
