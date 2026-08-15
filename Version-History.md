@@ -4,6 +4,15 @@ Published release history of `cPerformanceManager`.
 
 The project follows [Semantic Versioning](https://semver.org/). The full technical record lives in **[CHANGELOG.md](https://github.com/danielep71/vba-performance_manager/blob/main/CHANGELOG.md)**.
 
+
+<div align="center">
+
+[![Current](https://img.shields.io/badge/Current-1.2.0-4c1d95?style=flat-square)](#-version-120)
+[![SemVer](https://img.shields.io/badge/Versioning-SemVer-00599C?style=flat-square)](#versioning-policy)
+[![Releases](https://img.shields.io/badge/Downloads-Releases-2ea44f?style=flat-square)](https://github.com/danielep71/vba-performance_manager/releases)
+
+</div>
+
 ---
 
 <div align="center">

@@ -1,147 +1,211 @@
-# Error Handling and Strict Mode
+# 🚨 Error Handling and Strict Mode
 
-This page explains how `cPerformanceManager` handles invalid usage, when it raises errors, and how the `StrictMode` property changes behavior.
+> **Every raised error number is a named constant. There are no magic numbers in the codebase.**
 
-This is one of the most important pages in the documentation because the class is designed not only to *measure time*, but also to *protect the caller from incorrect timing usage*.
+<div align="center">
 
-## Why this page matters
+[![Constants](https://img.shields.io/badge/Error_Constants-23_Named-217346?style=flat-square)](#-complete-error-number-reference)
+[![Magic numbers](https://img.shields.io/badge/Magic_Numbers-Zero-2ea44f?style=flat-square)](#-complete-error-number-reference)
+[![Default](https://img.shields.io/badge/StrictMode-True_by_default-d97706?style=flat-square)](#-what-strictmode-controls)
+
+</div>
+
+---
+
+## 🎯 Why this page matters
 
 A timing utility can fail in two very different ways:
 
-1. it can fail because the environment does not support the requested backend
-2. it can fail because the caller used the timing session incorrectly
+1. **The environment cannot do what was asked** — QPC unavailable, an API call failed.
+2. **The caller used the session incorrectly** — reading before starting, mixing backends, labelling too late.
 
-`cPerformanceManager` explicitly addresses both cases.
+`cPerformanceManager` addresses both explicitly, through session validation, backend availability checks, the `StrictMode` property, and contract validation on the checkpoint surface.
 
-It does this through:
+> [!NOTE]
+> As of v1.2.0 every raised error number is declared as a named constant in the class's `HARDENING CONSTANTS` block. The full set can be reviewed in one place, so collisions stay visible.
 
-- session validation
-- method validation
-- backend availability checks
-- the `StrictMode` property
-- checkpoint/reporting contract validation
+---
 
-## What `StrictMode` is
-
-`StrictMode` controls whether the class should fail fast on invalid usage, or instead attempt to coerce/fallback where that is explicitly supported.
-
-Default value:
+## 🎚️ What `StrictMode` controls
 
 ```vb
-True
+cPM.StrictMode = True     'default
 ```
 
-## What strict mode affects
+`StrictMode` decides whether the class **fails fast** or **falls back** where a fallback has been explicitly defined.
 
-In the current class design, strict mode directly affects these areas:
+It affects these internal paths:
 
-- `Method_NormalizeStart`
-- `Method_ResolveElapsed`
-- `Get_SystemTimeMs`
+| Helper | Influences |
+|---|---|
+| `Method_NormalizeStart` | `StartTimer` |
+| `Method_ResolveElapsed` | `ElapsedSeconds`, `ElapsedTime`, `Checkpoint` |
+| `Elapsed_ComputeSeconds` | Every elapsed read |
+| `Elapsed_Validate` | Backends 1, 2, 3, 4, 6 |
+| `Get_SystemTimeMs` | Backend 4 |
+| `EnsureTimerResolution1ms` | Backend 3 |
+| `Get_NextTimestampSeconds` · `QPC_Get_NextTimestampTick` | `AlignToNextTick` |
+| `ResetEnvironment` | Cleanup |
 
-It therefore influences:
+---
 
-- `StartTimer`
-- `ElapsedSeconds`
-- `ElapsedTime`
-- any helper paths that depend on those routines
+## ⚖️ Strict versus non-strict
 
-## In strict mode
+| Condition | Strict | Non-strict |
+|---|---|---|
+| Invalid method passed to `StartTimer` | Raises | Falls back to **5** |
+| QPC requested but unavailable | Raises | Falls back to **2** |
+| `ElapsedSeconds` before `StartTimer` | Raises | Returns `0` |
+| Invalid explicit elapsed method | Raises | Uses the session method |
+| Explicit method ≠ session method | Raises | Uses the session method |
+| Resolved method impossible | Raises | Returns `0` |
+| Negative elapsed after rollover correction | Raises | Clamps to `0` |
+| QPC read failure | Raises | Returns `0` |
+| `timeGetSystemTime` failure or wrong format | Raises | Returns `0` |
+| `timeBeginPeriod(1)` failure | Raises | Continues without 1 ms resolution |
+| `timeEndPeriod(1)` failure | Raises **after** TW cleanup | Silent |
+| Tick alignment exceeds the spin guard | Raises | Returns a current timestamp |
 
-The class raises when:
+> [!IMPORTANT]
+> Non-strict mode does not make errors disappear — it substitutes a **documented** fallback. A returned `0` is not a measurement; it is the absence of one.
 
-- the requested method is invalid
-- QPC is requested but unavailable
-- elapsed time is requested before a session exists
-- an explicit elapsed-time method does not match the active session method
-- method resolution ends in an impossible state
-- `timeGetSystemTime` fails when method 4 is used through the helper path
+---
 
-## In non-strict mode
+## 🧱 Contract errors outside `StrictMode`
 
-The class tries to recover where recovery has been explicitly defined.
+Checkpoint and statistics validation is **not** governed by `StrictMode`. These always raise, because there is no meaningful fallback:
 
-Examples:
+| Condition | Constant |
+|---|---|
+| `Checkpoint` before `StartTimer` | `ERR_CPM_CHECKPOINT_NO_SESSION` |
+| `SetRunLabel` after the first checkpoint of the session | `ERR_CPM_RUNLABEL_AFTER_CAPTURE` |
+| Statistics requested for an empty or uninitialised vector | `ERR_CPM_STATS_NO_SAMPLES` |
+| Percentile outside 0–100 | `ERR_CPM_STATS_BAD_PERCENTILE` |
+| Blank procedure name in `MeasureProcedure` | `ERR_CPM_MEASURE_BLANK_PROC` |
+| Blank instance key in the shared TW manager | `ERR_TW_BEGIN_BLANK_KEY` · `ERR_TW_END_BLANK_KEY` · `ERR_TW_ISACTIVE_BLANK_KEY` |
+| `Nothing` passed to `cPM_Report_WriteToRange` | `ERR_TW_REPORT_NO_INSTANCE` · `ERR_TW_REPORT_NO_TARGET` |
 
-- invalid `StartTimer` method values default to method 5
-- method 5 falls back to method 2 if QPC is unavailable
-- invalid explicit elapsed-time methods fall back to the active method
-- explicit elapsed-time method mismatches fall back to the active method
-- `Get_SystemTimeMs` returns `0` instead of raising when the API call fails
+---
 
-## Checkpoint/reporting errors
+## 📋 Complete error number reference
 
-These are part of the broader error model but are not controlled by `StrictMode`.
+All offsets are relative to `vbObjectError`.
 
-The class raises when:
+### `cPerformanceManager`
 
-- `Checkpoint` is called before `StartTimer`
-- `SetRunLabel` is called after the first checkpoint in the current timing session
-
-## Error numbers currently used by the class
-
-Based on the current implementation, these are the explicit class-level error numbers.
-
-| Offset | Source | Meaning |
+| Offset | Constant | Raised when |
 |---:|---|---|
-| `+1000` | `Method_NormalizeStart` | Invalid timer method passed to `StartTimer` |
-| `+1001` | `Method_NormalizeStart` | QPC requested but unavailable |
-| `+1002` | `Method_ResolveElapsed` | `ElapsedSeconds` called before `StartTimer` |
-| `+1003` | `Method_ResolveElapsed` | Invalid explicit method passed to `ElapsedSeconds` |
-| `+1004` | `Method_ResolveElapsed` | Explicit elapsed method does not match active session method |
-| `+1005` | `ElapsedSeconds` | Defensive fallback: resolved method is invalid |
-| `+1006` | `Get_SystemTimeMs` | `timeGetSystemTime` failed |
-| `+1010` | `Checkpoint` | Checkpoint called before `StartTimer` |
-| `+1011` | `SetRunLabel` | RunLabel set after checkpoint capture has begun |
+| `+1000` | `ERR_CPM_INVALID_START_METHOD` | Invalid method passed to `StartTimer` |
+| `+1001` | `ERR_CPM_QPC_UNAVAILABLE` | QPC requested but unavailable |
+| `+1002` | `ERR_CPM_NO_ACTIVE_SESSION` | Elapsed read before `StartTimer` |
+| `+1003` | `ERR_CPM_INVALID_ELAPSED_METHOD` | Invalid explicit method on an elapsed read |
+| `+1004` | `ERR_CPM_METHOD_MISMATCH` | Explicit method ≠ session method |
+| `+1005` | `ERR_CPM_RESOLVED_METHOD_INVALID` | Defensive: resolved method impossible |
+| `+1007` | `ERR_CPM_QPC_READ_FAILED` | `QueryPerformanceCounter` failed |
+| `+1008` | `ERR_CPM_TIMEBEGINPERIOD_FAILED` | `timeBeginPeriod(1)` failed |
+| `+1009` | `ERR_CPM_TIMEENDPERIOD_FAILED` | `timeEndPeriod(1)` failed |
+| `+1010` | `ERR_CPM_ALIGN_TICK_TIMEOUT` | Tick alignment exceeded the spin guard |
+| `+1011` | `ERR_CPM_TIMEGETSYSTEMTIME_FAILED` | `timeGetSystemTime` failed |
+| `+1012` | `ERR_CPM_TIMEGETSYSTEMTIME_FORMAT` | `timeGetSystemTime` returned a non-`TIME_MS` format |
+| `+1013` | `ERR_CPM_NEGATIVE_ELAPSED` | Elapsed negative after rollover correction |
+| `+1020` | `ERR_CPM_CHECKPOINT_NO_SESSION` | `Checkpoint` before `StartTimer` |
+| `+1021` | `ERR_CPM_RUNLABEL_AFTER_CAPTURE` | Run label set after capture began |
+| `+1030` | `ERR_CPM_STATS_NO_SAMPLES` | Statistics on an empty vector |
+| `+1031` | `ERR_CPM_STATS_BAD_PERCENTILE` | Percentile outside 0–100 |
+| `+1032` | `ERR_CPM_MEASURE_BLANK_PROC` | Blank procedure name |
 
-## Recommended way to think about these errors
+### `M_cPM_TimeWasters`
 
-The custom errors fall into three categories.
+| Offset | Constant | Raised when |
+|---:|---|---|
+| `+2200` | `ERR_TW_BEGIN_BLANK_KEY` | Blank key passed to `PM_TW_BeginSession` |
+| `+2201` | `ERR_TW_END_BLANK_KEY` | Blank key passed to `PM_TW_EndSession` |
+| `+2202` | `ERR_TW_ISACTIVE_BLANK_KEY` | Blank key passed to `PM_TW_IsInstanceActive` |
+| `+2600` | `ERR_TW_REPORT_NO_INSTANCE` | `Nothing` instance passed to the report writer |
+| `+2601` | `ERR_TW_REPORT_NO_TARGET` | `Nothing` target range passed to the report writer |
 
-### Category 1: caller misuse
+> [!NOTE]
+> The numbering leaves deliberate gaps between groups — `10xx` core, `102x` checkpoints, `103x` statistics, `22xx` TW sessions, `26xx` report output — so a new error can be added to any group without disturbing the others.
 
-These are the most common:
+---
 
-- invalid start method
-- invalid elapsed method
-- elapsed read before session start
-- method mismatch inside a session
-- checkpoint before session start
-- late run-label assignment
+## 🗂️ Three categories of failure
 
-These usually indicate a bug in calling code.
+<table>
+<tr><td width="33%" valign="top">
 
-### Category 2: environment/backend availability
+### 🐛 Caller misuse
 
-For example:
+Invalid method, elapsed before start, method mismatch, checkpoint before start, late run label.
 
-- QPC unavailable
+**Almost always a bug in calling code.** Strict mode surfaces it immediately.
 
-This indicates that the requested timing backend cannot be used as requested.
+</td><td width="33%" valign="top">
 
-### Category 3: defensive/internal safeguard
+### 🖥️ Environment
 
-For example:
+QPC unavailable, `timeGetSystemTime` failed, `timeBeginPeriod` refused, negative elapsed.
 
-- “resolved method is invalid”
+**The machine cannot do what was asked.** Fall back deliberately or fail.
 
-This should normally never happen unless there is an unexpected internal state or logic break.
+</td><td width="33%" valign="top">
 
-## Recommended policy for most users
+### 🛡️ Defensive
 
-During development and validation:
+`ERR_CPM_RESOLVED_METHOD_INVALID`.
+
+**Should never fire.** If it does, internal state is inconsistent and it is worth reporting as an issue.
+
+</td></tr>
+</table>
+
+---
+
+## 🧯 Handling errors in practice
 
 ```vb
-cPM.StrictMode = True
+Public Sub Example_ErrorHandling()
+
+    Dim cPM  As cPerformanceManager
+    Dim Dummy As Double
+
+    Set cPM = New cPerformanceManager
+    cPM.StrictMode = True
+    cPM.StartTimer 5
+
+    On Error Resume Next
+    Dummy = cPM.ElapsedSeconds(2)          'mismatched backend
+
+    If Err.Number <> 0 Then
+        Debug.Print "Number : " & Err.Number
+        Debug.Print "Source : " & Err.Source
+        Debug.Print "Text   : " & Err.Description
+        Err.Clear
+    End If
+    On Error GoTo 0
+
+    cPM.ResetEnvironment
+    Set cPM = Nothing
+
+End Sub
 ```
 
-Use non-strict mode only if you deliberately want the documented fallback behavior and you understand what that means for correctness.
+Every raised error carries a `Source` of the form `cPerformanceManager.ProcedureName` or `M_cPM_TimeWasters.ProcedureName`, so the origin is unambiguous.
 
-## Best-practice summary
+---
 
-- prefer strict mode when correctness matters
-- always clean up in a `CleanExit` path
-- use `MethodName()` and `ActiveMethodID` in debugging output
-- do not mix methods inside one timing session
-- set `RunLabel` before the first checkpoint
-- treat custom class errors as useful signals rather than noise
+## ✅ Recommended policy
+
+- **Develop and test in strict mode.** It exposes mistakes at the point of misuse rather than as a wrong number later.
+- **Use non-strict only deliberately**, when you understand what the fallback means for correctness.
+- **Always clean up through a `CleanExit` path**, so `ResetEnvironment` runs whether or not an error fired.
+- **Treat class errors as signals.** Every one of them means the measurement you were about to take would have been wrong.
+
+---
+
+## See also
+
+- **[Strict Mode and Error Behavior](Strict-Mode-and-Error-Behavior)** — condensed summary
+- **[Core API](Core-API)** — the session model these rules protect
+- **[Known Limitations](Known-Limitations)** — documented boundaries
+- **[Testing and Validation](Testing-and-Validation)** — how the error paths are verified

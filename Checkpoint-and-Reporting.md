@@ -1,154 +1,164 @@
-# Checkpoint and Reporting
+# 🧱 Checkpoint and Reporting
 
-This page explains the structured checkpoint and reporting features of `cPerformanceManager`.
+> **When one elapsed value is not enough: name the phases and get timings for each.**
 
-These features are useful when one elapsed value is not enough and you want sub-measurements inside a single timing session.
+<div align="center">
 
-## Members covered here
+[![Columns](https://img.shields.io/badge/Report-8_Columns-217346?style=flat-square)](#-reportasarray)
+[![Growth](https://img.shields.io/badge/Storage-Amortised_Doubling-00599C?style=flat-square)](#-storage-and-scale)
+[![Scope](https://img.shields.io/badge/Scope-Session_Bound-d97706?style=flat-square)](#-session-scope)
 
-- `SetRunLabel`
-- `RunLabel`
-- `Checkpoint`
-- `CheckpointCount`
-- `ClearCheckpoints`
-- `ReportAsArray`
-- `ReportAsText`
+</div>
 
-## Why this feature exists
+---
 
-Many real procedures are multi-phase.
+## 🎯 Why this exists
 
-Examples:
+Most real procedures are multi-phase — load, transform, recalculate, write back, export. A single elapsed value gives you the total and hides where the time went.
 
-- load data
-- transform
-- write back
-- recalculate
-- export
+Checkpoints record, per phase:
 
-A single elapsed value tells you the total cost.
-Checkpoints let you break that total into readable sub-measurements.
+- **delta** seconds since the previous checkpoint
+- **cumulative** seconds since `StartTimer`
 
-## Session behavior
+---
 
-Checkpoint/report state belongs to the current timing session.
+## 🔒 Session scope
 
-That means:
+Checkpoint state belongs to the **current timing session**:
 
-- `StartTimer` starts a fresh timing session
-- a new `StartTimer` clears prior checkpoint/report state
-- `ClearCheckpoints` also clears the current checkpoint/report state explicitly
+| Action | Effect on checkpoint state |
+|---|---|
+| `StartTimer` | Cleared — a new session starts fresh |
+| `ClearCheckpoints` | Cleared explicitly, session stays open |
+| `Class_Initialize` | Cleared |
 
-## `SetRunLabel`
+> [!NOTE]
+> `ClearCheckpoints` does **not** end the timing session. Checkpoints captured afterwards are still measured from the original `StartTimer`, so cumulative values continue from where the clock actually is.
 
-Stores an optional run label for the current timing session.
+---
+
+## 🏷️ Run labels
 
 ```vb
-cPM.SetRunLabel "ImportWorkflow"
+cPM.StartTimer 5, False, "ImportWorkflow"     'preferred — atomic
 ```
 
-The run label must be set **before** the first checkpoint is captured in the current session.
+> [!WARNING]
+> **`SetRunLabel` before `StartTimer` is silently discarded.** Starting a session clears the label.
+>
+> Either pass it to `StartTimer`, or call `SetRunLabel` **after** starting:
+> ```vb
+> cPM.StartTimer 5
+> cPM.SetRunLabel "ImportWorkflow"    'works
+> ```
 
-## `RunLabel`
+The label must be set **before the first checkpoint**. Setting it afterwards raises `ERR_CPM_RUNLABEL_AFTER_CAPTURE`, so a single report can never contain rows under two different labels.
 
-Returns the current run label.
+---
 
-```vb
-Debug.Print cPM.RunLabel
-```
-
-## `Checkpoint`
-
-Captures one named checkpoint inside the active timing session.
+## 📍 `Checkpoint`
 
 ```vb
 cPM.Checkpoint "LoadData"
 cPM.Checkpoint "Recalculate", "Full workbook calculation pass"
 ```
 
-Each checkpoint stores:
+Each row stores:
 
-- sequence number
-- checkpoint name
-- optional note
-- delta seconds since the previous checkpoint
-- cumulative elapsed seconds since `StartTimer`
-- method metadata
-- optional run label
+| Field | Source |
+|---|---|
+| Sequence number | Auto-incremented |
+| Checkpoint name | Your label, or a generated fallback |
+| Note | Optional second argument |
+| Delta seconds | Since the previous checkpoint |
+| Cumulative seconds | Since `StartTimer` |
+| Method ID and name | The session's bound backend |
+| Run label | The session's label |
 
-## Blank checkpoint names
+A blank name generates `Checkpoint 1`, `Checkpoint 2`, and so on, so every row is identifiable.
 
-If you call:
+Calling `Checkpoint` before `StartTimer` raises `ERR_CPM_CHECKPOINT_NO_SESSION`.
 
-```vb
-cPM.Checkpoint vbNullString
-```
+> [!IMPORTANT]
+> **Since 1.2.0, `Checkpoint` no longer overwrites the cached `T2` and `ET`.** An explicit `ElapsedSeconds` result now survives any number of subsequent checkpoints. It also avoids the vtable cost of the previous `Me.ElapsedSeconds` call.
 
-the class generates a fallback name such as:
+---
 
-```text
-Checkpoint 1
-```
-
-## `CheckpointCount`
-
-Returns the number of captured checkpoints.
-
-```vb
-Debug.Print cPM.CheckpointCount
-```
-
-## `ClearCheckpoints`
-
-Clears the current checkpoint/report state without recreating the object.
-
-```vb
-cPM.ClearCheckpoints
-```
-
-This resets:
-
-- run label
-- checkpoint count
-- last checkpoint marker
-- report storage
-
-## `ReportAsArray`
-
-Exports the structured checkpoint report as a 2D Variant array.
+## 📤 `ReportAsArray`
 
 ```vb
 Arr = cPM.ReportAsArray
 ```
 
-Column order:
+A 1-based 2-D `Variant` array with a header row.
 
-1. `RunLabel`
-2. `Seq`
-3. `Checkpoint`
-4. `Note`
-5. `MethodID`
-6. `MethodName`
-7. `DeltaSeconds`
-8. `CumulativeSeconds`
+| Col | Header | Type |
+|:-:|---|---|
+| 1 | `RunLabel` | `String` |
+| 2 | `Seq` | `Long` |
+| 3 | `Checkpoint` | `String` |
+| 4 | `Note` | `String` |
+| 5 | `MethodID` | `Integer` |
+| 6 | `MethodName` | `String` |
+| 7 | `DeltaSeconds` | `Double` |
+| 8 | `CumulativeSeconds` | `Double` |
 
-When no checkpoints exist, the function still returns a header-only 2D array.
+With no checkpoints it still returns a **header-only** array, so callers never need a special case.
 
-## `ReportAsText`
+Write it straight to a sheet:
 
-Exports the structured checkpoint report as a readable multiline text block.
+```vb
+Worksheets(1).Range("D3").Resize(UBound(Arr, 1), UBound(Arr, 2)).Value = Arr
+```
+
+Or use the helper, which also applies number formats and autofit:
+
+```vb
+cPM_Report_WriteToRange cPM, Worksheets(1).Range("D3"), True
+```
+
+> [!NOTE]
+> `cPM_Report_WriteToRange` lives in `M_cPM_TimeWasters` and formats columns 7 and 8 through named constants. If you ever reorder `ReportAsArray`, update `PM_RPT_COL_DELTA` and `PM_RPT_COL_CUMULATIVE` to match.
+
+---
+
+## 📝 `ReportAsText`
 
 ```vb
 Debug.Print cPM.ReportAsText
 ```
 
-When no checkpoints exist, it returns:
+```text
+CHECKPOINT REPORT | RunLabel=ImportWorkflow
+Seq | Checkpoint | DeltaSeconds | CumulativeSeconds | MethodName | Note
+1 | LoadValues | 0.204881200 | 0.204881200 | QPC |
+2 | WriteFormulas | 0.771003400 | 0.975884600 | QPC |
+3 | Recalculate | 1.918224100 | 2.894108700 | QPC | Full workbook calculation pass
+```
+
+With no checkpoints:
 
 ```text
 No checkpoints captured.
 ```
 
-## Practical example
+Developer-facing. Use `ReportAsArray` for anything machine-readable.
+
+---
+
+## 📈 Storage and scale
+
+Storage starts at a capacity of one and **doubles**, so the amortised cost of `ReDim Preserve` stays low across long runs.
+
+> [!TIP]
+> Thousands of checkpoints are fine. The regression suite captures **1 000** in a single session and verifies every exported row for sequence, label, and monotonic cumulative time across roughly ten growth boundaries.
+
+That said, the useful limit is readability, not capacity. A report with 500 rows is data, not insight — name phases at a granularity you would actually act on.
+
+---
+
+## 💼 Complete example
 
 ```vb
 Option Explicit
@@ -158,10 +168,10 @@ Public Sub Example_Checkpoints()
     Dim cPM As cPerformanceManager
     Dim Arr As Variant
 
+    On Error GoTo CleanFail
     Set cPM = New cPerformanceManager
 
-    cPM.StartTimer 5
-    cPM.SetRunLabel "ImportWorkflow"
+    cPM.StartTimer 5, False, "ImportWorkflow"
 
     Range("A1:A10000").Value = 1
     cPM.Checkpoint "LoadValues"
@@ -177,26 +187,38 @@ Public Sub Example_Checkpoints()
     Arr = cPM.ReportAsArray
     Worksheets(1).Range("D3").Resize(UBound(Arr, 1), UBound(Arr, 2)).Value = Arr
 
-    cPM.ResetEnvironment
-    Set cPM = Nothing
+CleanExit:
+    If Not cPM Is Nothing Then
+        cPM.ResetEnvironment
+        Set cPM = Nothing
+    End If
+    Exit Sub
+
+CleanFail:
+    Debug.Print "Error " & Err.Number & " - " & Err.Description
+    Resume CleanExit
 
 End Sub
 ```
 
-## Good practice
+---
 
-- set the run label before the first checkpoint when you need one
-- use short, stable checkpoint names
-- keep checkpoint notes optional and meaningful
-- treat checkpoint data as session-specific
-- use `ReportAsArray` for worksheet/export use
-- use `ReportAsText` for quick diagnostics
+## ✅ Good practice
 
-## Error behavior
+- Set the run label **through `StartTimer`** — it removes the ordering trap entirely.
+- Use short, stable checkpoint names. They become column values you will filter on.
+- Put the variable detail in the **note**, not the name — row counts, file names, parameters.
+- Treat checkpoint data as session-specific. Export before starting the next run.
+- `ReportAsArray` for worksheets and exports, `ReportAsText` for the Immediate Window.
 
-The class raises when:
+> [!TIP]
+> Checkpoints tell you **where** time goes in one run. For **how much** a phase costs reliably, benchmark it with **[MeasureProcedure](Statistics-and-Measurement)** — one checkpointed run is still a sample of one.
 
-- `Checkpoint` is called before `StartTimer`
-- `SetRunLabel` is called after checkpoint capture has already begun in the current session
+---
 
-See also [[Strict Mode and Error Behavior|Strict-Mode-and-Error-Behavior]].
+## See also
+
+- **[Core API](Core-API)** — the session model
+- **[Statistics and Measurement](Statistics-and-Measurement)** — repeated measurement
+- **[Error Handling and Strict Mode](Error-Handling-and-Strict-Mode)** — the contract errors
+- **[Examples and Usage Patterns](Examples-and-Usage-Patterns)** — more worked patterns

@@ -2,6 +2,16 @@
 
 > **Introduced in v1.2.0.** The harness returns every sample so you can inspect the distribution, not just a summary of it.
 
+
+<div align="center">
+
+[![New](https://img.shields.io/badge/New_in-1.2.0-4c1d95?style=flat-square)](Version-History)
+[![Routines](https://img.shields.io/badge/Stats_Routines-10-217346?style=flat-square)](#the-statistics)
+[![Report](https://img.shields.io/badge/Report-Median_and_Min-0f766e?style=flat-square)](#reading-the-output)
+[![Warning](https://img.shields.io/badge/Contamination-CV_%3E_0.25-d73a49?style=flat-square)](#coefficient-of-variation)
+
+</div>
+
 ---
 
 ## Why a single measurement is not enough

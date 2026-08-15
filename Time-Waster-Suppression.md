@@ -1,88 +1,154 @@
-# Time-Waster Suppression
+# 🧹 Time-Waster Suppression
 
-This page explains how `cPerformanceManager` manages shared Excel **time-waster suppression**.
+> **Excel's Application settings are global to the process. Suppressing them naively from two places corrupts state for both.**
 
-In this class, “time-wasters” refers to Excel `Application` behaviors that often add noise, latency, or unnecessary overhead during heavy procedures and during performance measurements.
+<div align="center">
 
-The important point is this:
+[![Flags](https://img.shields.io/badge/Flags-5-217346?style=flat-square)](#-the-five-flags)
+[![Model](https://img.shields.io/badge/Model-Reference_Counted-00599C?style=flat-square)](#-the-shared-scope-model)
+[![Restore](https://img.shields.io/badge/Restore-Exactly_Once-2ea44f?style=flat-square)](#-the-shared-scope-model)
 
-**TW suppression is useful both for cleaner benchmark runs and for improving performance in ordinary Excel/VBA procedures even when no elapsed-time measurement is being taken.**
+</div>
 
-## What belongs to this page
+---
 
-This page focuses on:
+## 💡 This is not only for benchmarks
 
-- `TW_Turn_OFF`
-- `TW_Turn_ON`
-- `TW_IsActive`
-- `TW_ActiveSessionCount`
-- `TW_Enum`
+"Time-wasters" are Excel `Application` behaviours that add latency during heavy work.
 
-## The TW flags
+Suppressing them is useful in **two** situations:
+
+| Situation | Why |
+|---|---|
+| 🧪 **Benchmarking** | Removes Excel-side noise so you measure the workload, not the repaint |
+| 🚀 **Ordinary automation** | Makes a slow macro genuinely faster, with no timing involved at all |
+
+You never have to call `StartTimer` to use this.
+
+---
+
+## 🚩 The five flags
 
 ```vb
 Public Enum TW_Enum
-    None = 0
+    None           = 0
     ScreenUpdating = 1
-    EnableEvents = 2
-    DisplayAlerts = 4
-    Calculation = 8
-    Cursor = 16
+    EnableEvents   = 2
+    DisplayAlerts  = 4
+    Calculation    = 8
+    Cursor         = 16
 End Enum
 ```
 
-These values are used as a bitmask.
+| Flag | Suppressed value | Cost it removes |
+|---|---|---|
+| `ScreenUpdating` | `False` | Screen repainting |
+| `EnableEvents` | `False` | Event handler firing |
+| `DisplayAlerts` | `False` | Modal alert prompts |
+| `Calculation` | `xlCalculationManual` | Recalculation churn |
+| `Cursor` | `xlWait` | Cursor state changes |
 
-## Why TW suppression exists
+The values are a **bitmask**, so exemptions combine with `Or`.
 
-Excel application behaviors can add substantial overhead through:
+> [!NOTE]
+> `Cursor` is set to `xlWait` rather than left alone, to force a deterministic cursor state for the duration and avoid ordinary cursor churn during a run.
 
-- screen repainting
-- event firing
-- alert prompts
-- calculation churn
-- cursor updates
+---
 
-Sometimes you want that overhead in the measurement because it reflects the real user path.
-Sometimes you want to suppress it to understand the workload itself.
-And sometimes you want to suppress it even without timing anything because the procedure is simply heavy and you want it to run faster.
+## 🔄 The shared scope model
 
-## Shared design
+Because these settings are process-global, the class does **not** manage them directly. It registers with a shared, reference-counted manager in `M_cPM_TimeWasters`.
 
-TW suppression cannot be managed naively per object because the underlying `Application` settings are global to Excel.
-
-That is why the class participates in a **shared manager model** through the required companion module.
-
-## `TW_Turn_OFF`
-
-Starts or updates this instance’s participation in shared TW suppression:
-
-```vb
-cPM.TW_Turn_OFF [Except]
+```text
+1. First active session      →  captures the original Application baseline
+2. Each instance registers   →  its own disable-mask
+3. Effective state           =  OR of every active instance's mask
+4. Last session ends         →  restores the original baseline, exactly once
 ```
 
-With no argument, all supported TW settings are suppressed.
+That means overlapping instances **cannot** corrupt each other:
 
-## `TW_Turn_ON`
+```vb
+Set A = New cPerformanceManager
+Set B = New cPerformanceManager
 
-Ends this instance’s participation in shared TW suppression:
+A.TW_Turn_OFF Except:=TW_Enum.ScreenUpdating   'A wants the screen live
+B.TW_Turn_OFF                                   'B wants everything suppressed
+
+'Effective state = union of both requests
+
+A.TW_Turn_ON     'B's request still holds — nothing is restored yet
+B.TW_Turn_ON     'last one out: original baseline restored
+```
+
+> [!IMPORTANT]
+> `TW_Turn_ON` does **not** mean "restore everything now". It means "this instance no longer participates". The shared manager recomputes the correct resulting state from whoever remains.
+
+---
+
+## 🎛️ The members
+
+### `TW_Turn_OFF`
+
+```vb
+cPM.TW_Turn_OFF                                          'suppress everything
+cPM.TW_Turn_OFF Except:=TW_Enum.ScreenUpdating           'keep the screen live
+cPM.TW_Turn_OFF Except:=TW_Enum.EnableEvents Or TW_Enum.Calculation
+```
+
+Instance-idempotent: the first call registers, later calls **update** this instance's mask.
+
+Local state is committed only after registration succeeds, so a failed call cannot leave the instance reporting a mask it never applied.
+
+### `TW_Turn_ON`
 
 ```vb
 cPM.TW_Turn_ON
 ```
 
-Because the state is shared, this does not necessarily mean “restore everything immediately.”
-The shared manager decides the correct resulting Excel state.
+Deregisters this instance. Safe to call when not active — it is a no-op.
 
-## Performance-only example
+### `TW_IsActive` · `TW_ActiveSessionCount`
 
 ```vb
-Option Explicit
+Debug.Print cPM.TW_IsActive              'this instance
+Debug.Print cPM.TW_ActiveSessionCount    'across all instances
+```
 
+---
+
+## 🧯 Recovery
+
+> [!WARNING]
+> A hard **`End`** statement clears module globals without running `Class_Terminate`, which can leave Excel visibly suppressed with no session left to end.
+
+```vb
+PM_TW_EndAllSessions
+```
+
+Restores the baseline if one was captured and clears all shared bookkeeping. Keep it somewhere reachable while developing — a button, or just run it from the Immediate Window.
+
+---
+
+## 🔑 A note on instance keys
+
+Each instance receives its shared-TW key from a module-level counter, **not** from `ObjPtr`.
+
+> [!NOTE]
+> VBA reuses heap addresses aggressively. An address-based key meant a session left behind by a destroyed instance could be silently inherited by an unrelated instance later allocated at the same address.
+>
+> The counter and the session store share a module-global lifetime, so a project reset clears both together and a key can never be reissued while a stale registration survives. Fixed in v1.2.0.
+
+---
+
+## 📋 Practical examples
+
+### Performance only — no timing
+
+```vb
 Public Sub Example_PerformanceOnly()
 
     Dim cPM As cPerformanceManager
-
     Set cPM = New cPerformanceManager
 
     cPM.TW_Turn_OFF
@@ -90,9 +156,38 @@ Public Sub Example_PerformanceOnly()
     Range("A1:A50000").Formula = "=ROW()"
     Application.Calculate
 
-    cPM.TW_Turn_ON
-    cPM.ResetEnvironment
+    cPM.ResetEnvironment          'ends the TW session too
     Set cPM = Nothing
 
 End Sub
 ```
+
+### Benchmarking with suppression
+
+```vb
+cPM.TW_Turn_OFF
+cPM.StartTimer 5
+
+Range("A1:A50000").Formula = "=ROW()"
+
+Debug.Print cPM.ElapsedSeconds
+
+cPM.TW_Turn_ON
+```
+
+> [!TIP]
+> **Do not assume suppression is always "more correct".** If the real user path includes screen updates and events, suppressing them measures something the user never experiences. Decide deliberately which one you are benchmarking. See **[Benchmarking Guidance](Benchmarking-Guidance)**.
+
+---
+
+## 🖥️ Workbook-less hosts
+
+`Application.Calculation` cannot be read or written when no workbook is open. Both the baseline capture and the apply path guard on `Workbooks.Count`, and the flag is skipped rather than raising. All other flags remain safe.
+
+---
+
+## See also
+
+- **[Execution Control and Environment](Execution-Control-and-Environment)** — `ResetEnvironment` and cleanup
+- **[Benchmarking Guidance](Benchmarking-Guidance)** — when suppression helps and when it misleads
+- **[Architecture and Internal Design](Architecture-and-Internal-Design)** — how the shared manager works

@@ -1,137 +1,169 @@
-# Benchmarking Guidance
+# 📈 Benchmarking Guidance
 
-This page explains how to use `cPerformanceManager` for meaningful benchmarking in Excel VBA.
+> **The class gives you a good timing surface. Good results still depend on how you design the benchmark.**
 
-The class gives you a strong timing surface, but good results still depend on how you design the benchmark itself.
+<div align="center">
 
-## What benchmarking means here
+[![Report](https://img.shields.io/badge/Report-Median_and_Min-0f766e?style=flat-square)](#-2-report-the-median-and-the-minimum)
+[![Repeat](https://img.shields.io/badge/Never-Trust_One_Run-d73a49?style=flat-square)](#-1-never-conclude-from-a-single-run)
+[![Backend](https://img.shields.io/badge/Backend-QPC-c2185b?style=flat-square)](Timer-Methods)
 
-In this context, benchmarking means measuring the time cost of some VBA, worksheet, calculation, or Excel interaction pattern as consistently and fairly as possible.
+</div>
 
-Typical examples include:
+---
 
-- comparing two implementations of the same logic
-- measuring worksheet write speed
-- measuring recalculation behavior
-- measuring object-model overhead
-- measuring repeated-loop cost
-- measuring the impact of TW suppression
+## 🥇 1. Never conclude from a single run
 
-## First rule: measure the right thing
+A single sample tells you what happened once. It cannot tell you whether the number is stable or whether the machine was busy.
 
-Before writing any timing code, define exactly what you want to measure.
+```vb
+Dim S() As Double
+S = cPM.MeasureProcedure("MyWorkload", 30, 3)
+Debug.Print cPM.Stats_Text(S)
+```
 
-Examples:
+The harness does the repetition, the warm-up, and the isolation for you, and hands back **every sample**. See **[Statistics and Measurement](Statistics-and-Measurement)**.
 
-- only the assignment into a range
-- assignment plus recalculation
-- full end-user workflow including screen refresh
-- raw VBA loop cost without worksheet interaction
-- worksheet interaction with Excel noise reduced
+---
 
-## Use the recommended default unless you have a reason not to
+## 🥈 2. Report the median and the minimum
 
-For most benchmark work, use:
+> [!IMPORTANT]
+> Timing distributions are **right-skewed with fat tails**. Work has a floor but no ceiling, because the OS can interrupt at any moment.
+>
+> One preemption inflates the mean while barely moving the median. **The mean is the worst summary statistic for timing work.**
 
-- `StartTimer` with the default method
-- or `StartTimer 5`
+| Statistic | What it tells you |
+|---|---|
+| **Median** | The typical case. Your headline number |
+| **Minimum** | The run least disturbed by scheduling — closest to true cost |
+| **P95** | The tail. Compare against the median to see interference |
+| **CV** | Whether the result is trustworthy at all |
+| Mean | Report alongside spread, never alone |
 
-Method `5` (`QPC`) is the preferred benchmark path.
+---
 
-## Prefer repeated runs over single-run conclusions
+## 🥉 3. Check for contamination before believing anything
 
-Run the same benchmark multiple times and compare:
+```vb
+If cPM.Stats_IsContaminated(S) Then
+    Debug.Print "Re-run: variance too high to conclude anything."
+End If
+```
 
-- minimum
-- maximum
-- average
-- spread
+| CV | Verdict |
+|---|---|
+| < 0.05 | Clean. Trust the median |
+| 0.05 – 0.25 | Normal for real workloads |
+| > 0.25 | Contaminated. Close background work and re-run |
 
-## Warm up before serious measurement
+---
 
-The first execution can differ from later executions because of:
+## 🎯 4. Decide what you are actually measuring
 
-- workbook state changes
-- cache effects
-- formula graph activity
-- one-time timer-resolution activation for method 3
-- object creation overhead
+Before writing any timing code, be explicit. These are all different benchmarks:
 
-## Use `ElapsedSeconds` for logic and `ElapsedTime` for reporting
+- the assignment into a range, alone
+- assignment **plus** recalculation
+- the full user-visible workflow including screen refresh
+- raw VBA loop cost with no worksheet interaction
+- worksheet interaction with Excel noise suppressed
 
-### Use `ElapsedSeconds` when:
+> [!WARNING]
+> **Suppression is not automatically "more correct".** If the real user path includes repainting and events, suppressing them measures something nobody experiences.
+>
+> Decide deliberately, and state which one your number represents.
 
-- storing numeric results
-- comparing runs
-- aggregating statistics
-- building summaries
-- calculating averages or ratios
+---
 
-### Use `ElapsedTime` when:
+## 🔥 5. Warm up
 
-- printing a human-readable line
-- logging a demo result
-- showing a readable diagnostic string
+The first execution differs from later ones because of workbook state, cache effects, formula graph activity, one-time timer-resolution activation for backend 3, and object creation.
 
-## Use TW suppression when the benchmark calls for it
+`MeasureProcedure` takes a warm-up count directly:
 
-TW suppression can help reduce Excel-side interference.
-It is useful when benchmarking:
+```vb
+S = cPM.MeasureProcedure("MyWorkload", 30, 3)    'discards 3, measures 30
+```
 
-- worksheet writes
-- formula assignment
-- recalculation-heavy work
-- code sensitive to screen/event overhead
+---
 
-But do not assume TW suppression is always “more correct.”
-Sometimes the real user path includes UI, events, or normal Excel behavior, and suppressing those would make the benchmark less representative.
+## 📏 6. Know your resolution floor
 
-## Recommended benchmark harness pattern
+```vb
+Debug.Print cPM.Stats_Min(cPM.MeasureOverhead_Samples(1000, 10))
+```
+
+If your workload runs in less time than that, you are measuring the instrument. Either loop the work inside the measured procedure until it is comfortably above the floor, or accept that the number is noise.
+
+> [!NOTE]
+> `MeasureProcedure` calls through `Application.Run`, which costs tens of microseconds per call and is included in every sample. The harness suits work measured in **milliseconds or longer**.
+
+---
+
+## ⚖️ 7. Compare fairly
+
+```vb
+Dim A() As Double, B() As Double
+
+A = cPM.MeasureProcedure("Approach_LoopCells", 20, 3)
+B = cPM.MeasureProcedure("Approach_ArrayBulk", 20, 3)
+
+Debug.Print cPM.Stats_Text(A, "Loop over cells")
+Debug.Print cPM.Stats_Text(B, "Bulk array")
+Debug.Print "Median speedup: " & _
+            Format$(cPM.Stats_Median(A) / cPM.Stats_Median(B), "0.00") & "x"
+```
+
+Rules:
+
+1. **Same machine, same session, back to back.** Not yesterday's number against today's.
+2. **Reset state between runs.** Clear what the previous run wrote.
+3. **Compare medians.**
+4. **Check both for contamination.** Comparing a clean run against a noisy one is worse than comparing two noisy ones.
+
+---
+
+## 🧭 8. Use the right surface for the right job
+
+| Need | Use |
+|---|---|
+| Numeric value for logic, comparison, aggregation | `ElapsedSeconds` |
+| One human-readable line | `ElapsedTime` |
+| Repeated measurement of a procedure | `MeasureProcedure` |
+| Where time goes inside one run | `Checkpoint` + `ReportAsText` |
+| Whether the result is trustworthy | `Stats_IsContaminated` |
+
+> [!TIP]
+> When you need both a number and a string, measure once and format that value:
+> ```vb
+> ElapsedS = cPM.ElapsedSeconds
+> Debug.Print cPM.ElapsedTime(, ElapsedS)
+> ```
+> Two bare calls report two different measurements.
+
+---
+
+## 🧪 The recommended harness
 
 ```vb
 Option Explicit
 
 Public Sub Benchmark_RecommendedPattern()
 
-    Dim cPM         As cPerformanceManager
-    Dim RunIdx      As Long
-    Dim ElapsedS    As Double
-    Dim BestS       As Double
-    Dim WorstS      As Double
-    Dim TotalS      As Double
+    Dim cPM As cPerformanceManager
+    Dim S() As Double
 
     On Error GoTo CleanFail
-
     Set cPM = New cPerformanceManager
 
-    BestS = 1E+30
-    WorstS = 0#
+    S = cPM.MeasureProcedure("Workload_WriteRange", 20, 3)
 
-    'Optional warm-up.
-        Range("A1:A10000").ClearContents
-        Range("A1:A10000").Value = 1
-        Range("A1:A10000").ClearContents
+    Debug.Print cPM.Stats_Text(S, "Write 10k cells")
 
-    For RunIdx = 1 To 10
-
-        Range("A1:A10000").ClearContents
-
-        cPM.StartTimer 5
-
-        Range("A1:A10000").Value = 1
-
-        ElapsedS = cPM.ElapsedSeconds
-
-        If ElapsedS < BestS Then BestS = ElapsedS
-        If ElapsedS > WorstS Then WorstS = ElapsedS
-        TotalS = TotalS + ElapsedS
-
-    Next RunIdx
-
-    Debug.Print "Runs  : 10"
-    Debug.Print "Best  : " & Format$(BestS, "0.000000000")
-    Debug.Print "Worst : " & Format$(WorstS, "0.000000000")
-    Debug.Print "Avg   : " & Format$(TotalS / 10#, "0.000000000")
+    If cPM.Stats_IsContaminated(S) Then
+        Debug.Print ">>> Result not trustworthy. Re-run on a quieter machine."
+    End If
 
 CleanExit:
     If Not cPM Is Nothing Then
@@ -145,4 +177,34 @@ CleanFail:
     Resume CleanExit
 
 End Sub
+
+Public Sub Workload_WriteRange()          'must be Public
+    Range("A1:A10000").ClearContents
+    Range("A1:A10000").Value = 1
+End Sub
 ```
+
+> [!NOTE]
+> Before v1.2.0 this page recommended a hand-written loop accumulating best, worst, and average. `MeasureProcedure` replaces it — same idea, better statistics, and the raw samples come back.
+
+---
+
+## ✅ Checklist
+
+- [ ] Repeated runs, not one
+- [ ] Warm-up iterations discarded
+- [ ] Median and minimum reported, mean only with spread
+- [ ] Contamination checked
+- [ ] Workload comfortably above the resolution floor
+- [ ] Suppression decision made deliberately and stated
+- [ ] State reset between runs
+- [ ] Comparisons made back to back on the same machine
+
+---
+
+## See also
+
+- **[Statistics and Measurement](Statistics-and-Measurement)** — the harness in detail
+- **[Timer Methods](Timer-Methods)** — backend selection
+- **[Time-Waster Suppression](Time-Waster-Suppression)** — when suppression helps
+- **[Known Limitations](Known-Limitations)** — what cannot be measured cleanly

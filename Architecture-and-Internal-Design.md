@@ -1,91 +1,199 @@
-# Architecture and Internal Design
+# 🏗️ Architecture and Internal Design
 
-This page explains how `cPerformanceManager` is structured internally and why it is designed the way it is.
+> **Why a timing class is stateful, and what that state buys you.**
 
-The class is more than a thin timer wrapper.
-It is a **session-bound timing and execution-control component** with:
+<div align="center">
 
-- multiple timing backends
-- validation-aware elapsed-time reads
-- optional Excel environment suppression
-- diagnostic surfaces
-- explicit cleanup behavior
-- structured checkpoint / report state
+[![Layers](https://img.shields.io/badge/Internal_Layers-11-217346?style=flat-square)](#-internal-layers)
+[![Dispatch](https://img.shields.io/badge/Backend_Dispatch-Single_Site-00599C?style=flat-square)](#-single-site-backend-dispatch)
+[![Docs](https://img.shields.io/badge/Comment_Density-76%25-0f766e?style=flat-square)](#-documentation-as-structure)
 
-## Design goals
+</div>
 
-The class is designed around a few core goals:
+---
 
-1. Provide a single public timing interface over multiple timing backends.
-2. Enforce session integrity so start and elapsed reads stay method-consistent.
-3. Expose both numeric and human-readable elapsed-time outputs.
-4. Support Excel environment control through shared TW management.
-5. Keep cleanup explicit and deterministic.
-6. Support structured checkpoint capture and export within a timing session.
-7. Preserve sufficient internal visibility for diagnostics and regression testing.
+## 🎯 Design goals
 
-## High-level architecture
+1. One public interface over multiple timing backends.
+2. **Session integrity** — start and read stay backend-consistent.
+3. Both numeric and human-readable output, without double measurement.
+4. Excel environment control that survives overlapping instances.
+5. Explicit, deterministic cleanup.
+6. Structured checkpoint capture within a session.
+7. Enough internal visibility for diagnostics and regression testing.
 
-At a high level, the class is organized into these internal layers:
+---
 
-- Lifecycle
-- Core timing API
-- Session / state inspection
-- Diagnostics / benchmark helpers
-- Execution control / environment
-- Shared time-waster control
-- Checkpoints / structured reporting
-- Session / validation helpers
-- Timing source helpers
-- Timing capture / alignment helpers
-- Checkpoint / report helper routines
+## 🧱 Internal layers
 
-## Why the class is stateful
+| Layer | Responsibility |
+|---|---|
+| Lifecycle | `Class_Initialize`, `Class_Terminate` |
+| Core timing API | `StartTimer`, `ElapsedSeconds`, `ElapsedTime` |
+| Measurement and statistics | `MeasureProcedure`, `MeasureOverhead_Samples`, `Stats_*` |
+| Session and state inspection | `T1`, `T2`, `ET`, `ActiveMethodID`, `StrictMode` |
+| Diagnostics | Overhead, QPC frequency, tick interval |
+| Execution control | `Pause`, `ResetEnvironment` |
+| Shared TW control | `TW_Turn_OFF`, `TW_Turn_ON`, and state |
+| Checkpoints and reporting | `Checkpoint`, `ReportAsArray`, `ReportAsText` |
+| Session and validation helpers | `Method_NormalizeStart`, `Method_ResolveElapsed`, `Elapsed_Validate` |
+| Timing source helpers | Backend readers, `UInt32ToDouble`, `RolloverSeconds` |
+| Checkpoint and statistics helpers | Capacity growth, sorting, validation |
 
-The class could have been designed as a looser stateless wrapper around timing calls, but it was intentionally not built that way.
+---
 
-A stateful design makes it possible to support:
+## 🔒 Why the class is stateful
 
-- session binding
-- validation-aware elapsed reads
-- internal diagnostics
-- cache / inspection exposure
-- deterministic environment cleanup
-- per-instance TW participation tracking
-- structured checkpoint accumulation
-- per-session run labels and report export
+A stateless wrapper could not offer:
 
-## Why the public surface mixes timing and execution control
+- **session binding** — the backend must be remembered to be validated
+- **validation-aware reads** — mismatch detection needs to know what was started
+- **cache exposure** — `T1`, `T2`, `ET` for diagnostics
+- **deterministic cleanup** — knowing whether *this* instance requested timer resolution
+- **per-instance TW tracking** — the shared manager needs a stable identity
+- **checkpoint accumulation** — rows belong to a run
 
-The class combines:
+The state is what turns a timer wrapper into a session manager.
 
-- timing
-- environment suppression
-- pause helpers
-- diagnostics
-- checkpoint/reporting
+---
 
-This is deliberate.
-It is not just a raw timer.
-It is a **performance manager** for benchmark-oriented and performance-aware VBA workflows.
+## 💳 Transactional session start
 
-## Structured reporting layer
+`StartTimer` captures every timestamp into **locals** first:
 
-A newer internal layer stores checkpoint rows captured during the current session.
+```vb
+NewMethod   = Method_NormalizeStart(iMethod)
+NewT1       = ...                       'can raise
+NewQpcStart = ...                       'can raise
 
-Each checkpoint row stores:
+'only now does class state change
+m_ActiveMethodID = NewMethod
+m_HasActiveSession = True
+m_T1 = NewT1
+```
 
-- sequence number
-- checkpoint name
-- optional note
-- delta seconds
-- cumulative seconds
-- method metadata
-- optional run label
+A failed QPC read under strict mode leaves the previous session **completely untouched**. There is no half-started state.
 
-This reporting layer allows the class to provide both:
+---
 
-- a machine-readable export (`ReportAsArray`)
-- a human-readable export (`ReportAsText`)
+## 🎛️ Single-site backend dispatch
 
-without pushing that responsibility into every caller.
+Before v1.2.0, elapsed-time dispatch was duplicated across several procedures — adding a backend meant editing all of them.
+
+All elapsed arithmetic now lives in one private reader, `Elapsed_ComputeSeconds`:
+
+| Caller | Behaviour |
+|---|---|
+| `ElapsedSeconds` | Resolves the method, delegates, **caches** `T2` / `ET` |
+| `Checkpoint` | Resolves the method, delegates, **does not cache** |
+
+That separation is what lets `Checkpoint` measure without clobbering an explicit measurement the caller still holds.
+
+> [!NOTE]
+> The reader pre-seeds its output parameters from the current cached values, so failure paths that take no reading leave state exactly as it was.
+
+---
+
+## 💰 Currency arithmetic for QPC
+
+QPC ticks and frequency are stored as `Currency`, which VBA holds as a scaled 64-bit integer:
+
+```vb
+m_ET = CDbl((m_qpcEnd - m_qpcStart) / m_qpcFreq)
+```
+
+Because the tick delta and the frequency carry the **same** scaling, it cancels in the division and the result is exact.
+
+> [!NOTE]
+> `QPC_GetFrequencyHz` — used only by the diagnostic properties — multiplies by 10 000 to undo the scaling and report a true frequency. `ElapsedSeconds` deliberately does not use it: there the scaling must remain in place to cancel.
+
+---
+
+## 🔁 Rollover and validation
+
+Two helpers guard the counter arithmetic:
+
+| Helper | Role |
+|---|---|
+| `UInt32ToDouble` | Maps a signed `Long` holding an unsigned DWORD into 0 – 4 294 967 295 |
+| `RolloverSeconds` | Wrap period per backend; **0** for Win64 backend 2 |
+
+Because backend 2 on Win64 returns 0, a negative difference survives correction unchanged — which is exactly why `Elapsed_Validate` exists. It raises in strict mode and clamps otherwise, and is applied to backends 1, 2, 3, 4 and 6. Backend 5 skips it: QPC is monotonic and it is the default hot path.
+
+---
+
+## 🤝 The shared TW manager
+
+Application settings are process-global, so the class delegates to a reference-counted manager in `M_cPM_TimeWasters`:
+
+```text
+Dictionary:  instance key  →  disable-mask
+Baseline:    captured when the first session begins
+Effective:   OR of every active mask
+Restore:     when the last session ends, exactly once
+```
+
+### Rollback on failure
+
+`PM_TW_BeginSession` captures the original `Err` into locals, restores the dictionary to its exact prior state — re-inserting the old mask, or removing the key if it was absent — reapplies the correct aggregate, and **then** re-raises the original error. The caller always sees the true cause, never a rollback side effect.
+
+### Instance keys
+
+Keys come from a module-level counter, not `ObjPtr`.
+
+> [!IMPORTANT]
+> VBA reuses heap addresses. An address-based key allowed a session left behind by a destroyed instance to be silently inherited by an unrelated instance at the same address.
+>
+> The counter and the session store share a module-global lifetime, so a project reset clears both together — a key can never be reissued while a stale registration survives.
+
+---
+
+## 📈 Checkpoint storage
+
+Storage starts at capacity 1 and **doubles**, keeping the amortised cost of `ReDim Preserve` low. Rows are a private `Type` holding sequence, name, note, delta, cumulative, method metadata and run label.
+
+`Checkpoint_ClearState` is the single definition of a clean baseline, called by `Class_Initialize`, `StartTimer` and `ClearCheckpoints` alike.
+
+---
+
+## 🔓 Visibility choices
+
+| Visibility | Used for |
+|---|---|
+| `Public` | The documented API — 41 members |
+| `Friend` | `UInt32ToDouble`, `Elapsed_Validate`, `RolloverSeconds` — project-visible for testing, invisible outside |
+| `Private` | Everything else |
+
+`Friend` is the deliberate middle ground: pure arithmetic that guards real failure modes should be testable without being exposed as API.
+
+---
+
+## 🔢 Error number allocation
+
+| Range | Group |
+|---|---|
+| `+1000` – `+1013` | Core timing and environment |
+| `+1020` – `+1021` | Checkpoint contracts |
+| `+1030` – `+1032` | Statistics and harness |
+| `+2200` – `+2202` | Shared TW sessions |
+| `+2600` – `+2601` | Report output |
+
+Gaps between groups are intentional, so a new error can join any group without disturbing the others. All 23 are named constants — there are no magic numbers in the codebase.
+
+---
+
+## 📝 Documentation as structure
+
+Roughly **76 %** of the class is comment. Every procedure carries PURPOSE, WHY THIS EXISTS, INPUTS, RETURNS, BEHAVIOR, ERROR POLICY, DEPENDENCIES and NOTES.
+
+> [!NOTE]
+> Comment density that high carries a real drift risk — comments decay faster than anyone notices. The regression suite mitigates part of this by asserting behaviour the comments describe, and error `Source` strings are kept in sync with their procedure names deliberately.
+
+---
+
+## See also
+
+- **[Core API](Core-API)** — the public surface these internals support
+- **[Timer Methods](Timer-Methods)** — backend characteristics
+- **[Time-Waster Suppression](Time-Waster-Suppression)** — the shared manager from outside
+- **[Testing and Validation](Testing-and-Validation)** — what protects these guarantees

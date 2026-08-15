@@ -1,45 +1,101 @@
-# Strict Mode and Error Behavior
+# 🛡️ Strict Mode and Error Behavior
 
-This page explains how `StrictMode` affects validation and how the class responds to invalid timing usage.
+> **The class does not merely read clocks. It validates that you are using the session coherently.**
 
-`cPerformanceManager` is intentionally **session-bound**.
-That means the class does not merely read clocks.
-It also validates whether the caller is using the timing session coherently.
+<div align="center">
 
-## `StrictMode`
+[![Default](https://img.shields.io/badge/Default-True-2ea44f?style=flat-square)](#-the-property)
+[![Scope](https://img.shields.io/badge/Scope-Per_Instance-00599C?style=flat-square)](#-scope-and-inheritance)
+[![Reference](https://img.shields.io/badge/Full_Reference-Error_Numbers-d97706?style=flat-square)](Error-Handling-and-Strict-Mode)
 
-`StrictMode` is a public Boolean property.
+</div>
 
-Default:
+---
+
+> [!NOTE]
+> This page is the **quick reference**. For the complete error-number table, the failure categories, and handling patterns, see **[Error Handling and Strict Mode](Error-Handling-and-Strict-Mode)**.
+
+---
+
+## 🎚️ The property
 
 ```vb
-True
+cPM.StrictMode = True      'default
+Debug.Print cPM.StrictMode
 ```
 
-## In strict mode
+A public `Boolean` with both `Get` and `Let`. It can be changed at any time, including mid-session.
 
-The class raises errors for misuse such as:
+| Value | Meaning |
+|:-:|---|
+| `True` | **Fail fast.** Invalid usage raises immediately |
+| `False` | **Fall back.** Documented recovery where one is defined |
 
-- invalid method IDs passed to `StartTimer`
-- requesting QPC when unavailable
-- calling `ElapsedSeconds` before `StartTimer`
-- passing an explicit elapsed method that does not match the active session
+---
 
-## In non-strict mode
+## ⚖️ At a glance
 
-The class attempts documented fallback/coercion behavior where supported.
+| Condition | Strict | Non-strict |
+|---|---|---|
+| Invalid `StartTimer` method | 🔴 Raises | 🟡 Falls back to 5 |
+| QPC unavailable | 🔴 Raises | 🟡 Falls back to 2 |
+| Elapsed read before `StartTimer` | 🔴 Raises | 🟡 Returns 0 |
+| Read method ≠ session method | 🔴 Raises | 🟡 Uses session method |
+| Negative elapsed after correction | 🔴 Raises | 🟡 Clamps to 0 |
+| QPC read failure | 🔴 Raises | 🟡 Returns 0 |
+| `timeGetSystemTime` failure | 🔴 Raises | 🟡 Returns 0 |
+| Alignment spin guard exceeded | 🔴 Raises | 🟡 Current timestamp |
 
-## Checkpoint/reporting contract errors
+---
 
-Checkpoint/reporting validation is separate from `StrictMode`, but it is part of the class’s broader error behavior.
+## 🧱 What `StrictMode` does *not* control
 
-The class raises when:
+Contract violations always raise, regardless of the setting, because no fallback would be meaningful:
 
-- `Checkpoint` is called before `StartTimer`
-- `SetRunLabel` is called after checkpoint capture has already begun in the current timing session
+- `Checkpoint` called before `StartTimer`
+- `SetRunLabel` called after the first checkpoint of the session
+- statistics requested for an empty sample vector
+- a percentile outside 0–100
+- a blank procedure name passed to `MeasureProcedure`
+- a blank instance key in the shared TW manager
 
-## Recommendation
+> [!IMPORTANT]
+> There is no sensible fallback for "compute the median of nothing". These are programming errors, not environment conditions.
 
-For benchmarking and regression work, strict mode is usually the safer choice because it exposes mistakes early.
+---
 
-For detailed examples, see [[Error Handling and Strict Mode|Error-Handling-and-Strict-Mode]].
+## 🔗 Scope and inheritance
+
+`StrictMode` is **per instance**. Two objects can hold different policies simultaneously.
+
+The measurement harness propagates it: `MeasureProcedure` and `MeasureOverhead_Samples` create an isolated worker and mirror the caller's policy onto it, so a strict caller gets a strict measurement.
+
+---
+
+## 💡 Recommendation
+
+> [!TIP]
+> **Keep strict mode on.** It is the default for a reason.
+>
+> A silent `0` is worse than a raised error: it looks like a measurement, propagates into averages and comparisons, and is discovered — if at all — long after the cause.
+
+Reach for non-strict mode only when you genuinely want the documented fallback, for example a diagnostic sweep across all six backends on a machine where QPC may be absent:
+
+```vb
+cPM.StrictMode = False
+For M = 1 To 6
+    cPM.StartTimer M               'unavailable backends downgrade rather than stop the sweep
+    cPM.Pause 0.01, 1
+    Debug.Print cPM.MethodName(cPM.ActiveMethodID), cPM.ElapsedSeconds
+Next M
+```
+
+Note that `ActiveMethodID` reports what was actually bound — which may not be what you asked for.
+
+---
+
+## See also
+
+- **[Error Handling and Strict Mode](Error-Handling-and-Strict-Mode)** — full error-number reference
+- **[Timer Methods](Timer-Methods)** — backend availability and fallbacks
+- **[Core API](Core-API)** — the session model
