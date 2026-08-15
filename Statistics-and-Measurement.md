@@ -1,0 +1,227 @@
+# 📊 Statistics and Measurement
+
+> **Introduced in v1.2.0.** The harness returns every sample so you can inspect the distribution, not just a summary of it.
+
+---
+
+## Why a single measurement is not enough
+
+One timing sample tells you what happened once. It cannot tell you whether that number is stable, whether the machine was busy, or whether you would get the same answer again.
+
+Timing distributions are **right-skewed with fat tails**. Work has a floor — the time it genuinely takes — but no ceiling, because the OS can interrupt at any moment. That shape has a practical consequence:
+
+> [!IMPORTANT]
+> **The arithmetic mean is the worst summary statistic for timing work.**
+>
+> A single scheduler preemption during a run inflates the mean materially while barely moving the median. A mean on its own cannot distinguish a clean measurement from a contaminated one.
+
+Report the **median** and the **minimum**. Use the mean only alongside a spread figure.
+
+---
+
+## The harness
+
+### `MeasureProcedure`
+
+```vb
+Function MeasureProcedure( _
+    ByVal ProcedureName As String, _
+    Optional ByVal Iterations As Long = 30, _
+    Optional ByVal WarmupIterations As Long = 3, _
+    Optional ByVal iMethod As Integer = 5) As Double()
+```
+
+Runs a named procedure repeatedly and returns the **full per-run elapsed vector**.
+
+```vb
+Dim cPM As cPerformanceManager
+Dim S() As Double
+
+Set cPM = New cPerformanceManager
+S = cPM.MeasureProcedure("RebuildPivotCache", 30, 3)
+
+Debug.Print cPM.Stats_Text(S, "Pivot rebuild")
+```
+
+Warm-up iterations run first and are discarded, so cold code paths and caches do not contaminate the measured runs.
+
+> [!WARNING]
+> **`Application.Run` reaches only Public procedures in standard modules.**
+>
+> It cannot call class methods, `Private` procedures, or anything in a module declared `Option Private Module`. The target must be a plain `Public Sub`.
+
+> [!NOTE]
+> `Application.Run` itself costs tens of microseconds per call, and that cost is included in every sample. The harness suits work measured in **milliseconds or longer**. For faster work, subtract a baseline from `MeasureOverhead_Samples`.
+
+Measurement runs on an **isolated worker instance**, so your own session, checkpoints, and run label are never disturbed.
+
+---
+
+### `MeasureOverhead_Samples`
+
+```vb
+Function MeasureOverhead_Samples( _
+    Optional ByVal Iterations As Long = 1000, _
+    Optional ByVal WarmupIterations As Long = 10, _
+    Optional ByVal iMethod As Integer = 5) As Double()
+```
+
+Measures the cost of the timing machinery itself — a near-empty `StartTimer` / `ElapsedSeconds` cycle.
+
+```vb
+Dim Overhead() As Double
+Overhead = cPM.MeasureOverhead_Samples(1000, 10)
+
+Debug.Print "Resolution floor: " & Format$(cPM.Stats_Min(Overhead), "0.000000000") & " s"
+```
+
+> [!TIP]
+> **The minimum of this vector is your practical resolution floor.** Intervals shorter than it cannot be measured meaningfully with that backend. Run this once per machine before benchmarking anything small.
+
+---
+
+## The statistics
+
+Every routine accepts any `Double()` vector, so you can keep the raw samples, export them, or post-process them however you like.
+
+| Member | Returns |
+|---|---|
+| `Stats_Median(S)` | Median. The headline statistic |
+| `Stats_Min(S)` | Smallest observed value — the run least disturbed by scheduling |
+| `Stats_Max(S)` | Largest observed value |
+| `Stats_Percentile(S, P)` | Nearest-rank percentile, `P` in 0–100 |
+| `Stats_Mean(S)` | Arithmetic mean |
+| `Stats_StdDev(S)` | Sample standard deviation, N−1 divisor |
+| `Stats_CoefficientOfVariation(S)` | StdDev ÷ mean. Dimensionless, comparable across benchmarks |
+| `Stats_IsContaminated(S, [Threshold])` | `True` when CV exceeds 0.25 |
+| `Stats_Count(S)` | Element count. Returns 0 for an uninitialised array |
+| `Stats_Text(S, [Caption])` | Formatted multiline summary |
+
+### Design guarantees
+
+- **Nearest-rank percentiles.** No interpolation, so every value returned is a measurement that actually happened.
+- **Your array is never reordered.** Median and percentile sort a private copy.
+- **Sample standard deviation.** The N−1 divisor is used because these are samples of a process, not a complete population. A single sample returns 0.
+- **`Stats_Count` tolerates an uninitialised array.** Every other routine raises on an empty vector.
+
+---
+
+## Reading the output
+
+```text
+TIMING STATISTICS | Pivot rebuild
+Samples           : 30
+Median            : 0.412883100 s
+Min               : 0.401220400 s
+P95               : 0.498771300 s
+Max               : 0.612004900 s
+Mean              : 0.421994700 s
+StdDev            : 0.038112600 s
+CoeffOfVariation  : 0.0903
+```
+
+`Stats_Text` lists median and minimum **first** and the mean **last**, deliberately.
+
+### Coefficient of variation
+
+| CV | Interpretation |
+|---|---|
+| **< 0.05** | Clean run. Trust the median. |
+| **0.05 – 0.25** | Normal for real workloads. Compare medians, not means. |
+| **> 0.25** | Contaminated. Close background work and re-run. |
+
+When CV exceeds the threshold, `Stats_Text` appends:
+
+```text
+WARNING           : high variance; re-run on a quieter machine.
+```
+
+> [!NOTE]
+> This is a heuristic, not a statistical test. It flags runs worth repeating; it does not prove a result is wrong.
+
+### P95 against the median
+
+The gap between them is the clearest signal of interference:
+
+- **P95 close to the median** — the run was stable.
+- **P95 several multiples higher** — something interrupted you. The median is probably still usable; the mean is not.
+
+---
+
+## Comparing two implementations
+
+```vb
+Dim A() As Double, B() As Double
+
+A = cPM.MeasureProcedure("Approach_LoopCells", 20, 3)
+B = cPM.MeasureProcedure("Approach_ArrayBulk", 20, 3)
+
+Debug.Print cPM.Stats_Text(A, "Loop over cells")
+Debug.Print cPM.Stats_Text(B, "Bulk array")
+
+Debug.Print "Median speedup: " & _
+            Format$(cPM.Stats_Median(A) / cPM.Stats_Median(B), "0.00") & "x"
+```
+
+> [!IMPORTANT]
+> Compare **medians**, and check both runs for contamination first. A speedup computed from two contaminated means is not evidence of anything.
+
+If either vector is flagged, re-run both before drawing a conclusion — comparing a clean run against a noisy one is worse than comparing two noisy ones.
+
+---
+
+## Working with the raw vector
+
+Because the harness returns a plain `Double()`, the samples are yours:
+
+```vb
+Dim S() As Double
+Dim i As Long
+
+S = cPM.MeasureProcedure("MyWorkload", 100, 10)
+
+'Write every sample to a worksheet for inspection
+For i = LBound(S) To UBound(S)
+    Sheet1.Cells(i, 1).Value = S(i)
+Next i
+
+'Or drive your own analysis
+If cPM.Stats_Percentile(S, 99#) > 2# * cPM.Stats_Median(S) Then
+    Debug.Print "Tail is more than twice the median - investigate."
+End If
+```
+
+---
+
+## Errors
+
+| Condition | Error constant |
+|---|---|
+| Statistics requested for an empty or uninitialised vector | `ERR_CPM_STATS_NO_SAMPLES` |
+| Percentile outside 0–100 | `ERR_CPM_STATS_BAD_PERCENTILE` |
+| Blank procedure name passed to `MeasureProcedure` | `ERR_CPM_MEASURE_BLANK_PROC` |
+
+Any error raised by the measured procedure itself propagates to the caller after the worker instance has been cleaned up.
+
+---
+
+## Relationship to `OverheadMeasurement_*`
+
+The older `OverheadMeasurement_Seconds` and `OverheadMeasurement_Text` members remain, unchanged, and return the **arithmetic mean only**.
+
+They are retained for continuity. For new work prefer:
+
+```vb
+Debug.Print cPM.Stats_Text(cPM.MeasureOverhead_Samples(1000, 10))
+```
+
+which reports the same measurement with median, minimum, spread, and a contamination signal.
+
+---
+
+## See also
+
+- **[Benchmarking Guidance](Benchmarking-Guidance)** — measurement discipline beyond the statistics
+- **[Timer Methods](Timer-Methods)** — choosing a backend and its resolution limits
+- **[Diagnostics and Benchmark Helpers](Diagnostics-and-Benchmark-Helpers)** — QPC frequency and tick interval
+- **[Testing and Validation](Testing-and-Validation)** — how these routines are verified
