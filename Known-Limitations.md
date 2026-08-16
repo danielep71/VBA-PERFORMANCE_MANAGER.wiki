@@ -20,6 +20,52 @@ Conditional compilation handles 32-bit and 64-bit Office. There is no macOS path
 
 ---
 
+## 🕰️ Backend 1 cannot detect a backward clock adjustment
+
+For backend 1 (`Timer`), every negative raw delta is treated as midnight rollover
+and has 24 hours added.
+
+A backward wall-clock adjustment during the day is therefore indistinguishable
+from midnight, and can be reported as a duration close to 24 hours.
+
+> [!TIP]
+> Use backend 5 where this matters. QPC is monotonic and is unaffected by wall-clock
+> adjustments entirely.
+
+Backends 2, 3, 4 and 6 do detect backward movement, through `Elapsed_Validate`.
+
+---
+
+## 🔁 Rollover correction handles a single wrap
+
+Backends 2, 3 and 4 correct one 32-bit millisecond wrap by a single addition.
+
+A session spanning more than one full wrap — roughly 49.7 days — cannot be
+recovered that way, and the reported duration will be short by a whole multiple
+of the wrap period.
+
+In practice this requires a timing session left open for months. It is documented
+rather than fixed because the correct answer is to use backend 5.
+
+---
+
+## 🧮 Calculation control requires a stable workbook set
+
+`Application.Calculation` cannot be read or written when no workbook is open.
+
+If a suppression scope begins with no workbook, the baseline is **unknown** — a
+distinct state from "the baseline was Automatic". The manager will not guess:
+
+- the flag is exempted for the life of the scope;
+- `TW_CalculationExempted` reports the exemption;
+- a strict participant causes `TW_Turn_OFF` to raise.
+
+No lazy capture occurs if a workbook opens mid-scope, because that would apply a
+baseline the scope never observed, and nothing reapplies aggregate state on
+workbook lifecycle events.
+
+---
+
 ## 🎚️ Backends are not equally suitable
 
 All six are supported; only one is a benchmark path.
@@ -55,7 +101,7 @@ Even with a good timing class, tiny workloads are difficult to measure because t
 
 ## 🔌 `Application.Run` overhead in the harness
 
-`MeasureProcedure` calls its target through `Application.Run`, which costs **tens of microseconds per call** and is included in every sample.
+`MeasureProcedure` calls its target through `Application.Run`, which adds a dispatch cost to every sample. The figure varies by Excel version, bitness and load — measure it rather than assuming one.
 
 Consequences:
 
@@ -89,6 +135,9 @@ Timings vary with workbook state, calculation mode, system load, Excel version, 
 Useful for demos, tests, and simple waits. Not a precision timer.
 
 - sub-millisecond waits are not achievable
+- methods 3 and 4 issue no coarse wait at all for requests under roughly two
+  seconds, so that they can guarantee never to overshoot. For short pauses they
+  behave like method 2
 - methods 2–4 call `DoEvents`, so other code can run during the pause
 - capped at **3 600 seconds**; larger requests return immediately as a no-op
 - `iMethod` here is a **pause strategy**, unrelated to the `StartTimer` backend numbering
