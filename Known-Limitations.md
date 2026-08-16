@@ -114,6 +114,11 @@ Consequences:
 > class, not the active workbook. To measure a procedure elsewhere, pass a
 > qualified name such as `'Other.xlsm'!Proc`.
 
+> [!CAUTION]
+> `MeasureProcedure` executes the name it is given. A name taken from an
+> untrusted source is arbitrary code execution inside your project. Pass
+> literals, or names your own code controls.
+
 ---
 
 ## 📊 Statistics are descriptive, not inferential

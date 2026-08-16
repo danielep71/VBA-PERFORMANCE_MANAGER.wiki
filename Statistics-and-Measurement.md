@@ -55,6 +55,18 @@ Debug.Print cPM.Stats_Text(S, "Pivot rebuild")
 
 Warm-up iterations run first and are discarded, so cold code paths and caches do not contaminate the measured runs.
 
+> [!CAUTION]
+> **`MeasureProcedure` executes the name it is given.** Passing a name that came
+> from a worksheet cell, a configuration sheet or a file lets that source run
+> arbitrary code inside your VBA project.
+>
+> Qualification narrows a different risk — a same-named procedure in another
+> open workbook being selected — but not this one. Validating the string would
+> not help either: any syntactically valid procedure name is executable by
+> design, so a filter would look like protection without being any.
+>
+> Pass literals, or names your own code controls.
+
 > [!WARNING]
 > **`Application.Run` reaches only Public procedures in standard modules.**
 >
