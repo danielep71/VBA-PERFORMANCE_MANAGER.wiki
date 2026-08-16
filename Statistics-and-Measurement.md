@@ -150,7 +150,18 @@ Debug.Print "Resolution floor: " & Format$(cPM.Stats_Min(Overhead), "0.000000000
 
 ## The statistics
 
-Every routine accepts any `Double()` vector, so you can keep the raw samples, export them, or post-process them however you like.
+Every routine accepts a **timing observation vector** — a `Double()` of finite,
+non-negative values. The vector is yours to keep, export and post-process; it
+simply has to remain a set of elapsed times.
+
+> [!NOTE]
+> Out-of-domain data is rejected at a single gate with
+> `ERR_CPM_STATS_OUT_OF_DOMAIN`, naming the offending index and reason.
+>
+> Not because `Stats_Min` breaks on a negative number — it does not. Because a
+> negative value means the vector is not a timing vector, so every figure
+> computed from it would describe something you did not intend. Zero is in
+> domain: an operation can genuinely be too fast to resolve.
 
 | Member | Returns |
 |---|---|

@@ -116,6 +116,8 @@ All offsets are relative to `vbObjectError`.
 | `+1033` | `ERR_CPM_STATS_UNDEFINED_CV` | Coefficient of variation requested for a non-positive mean |
 | `+1034` | `ERR_CPM_STATS_BAD_CV_THRESHOLD` | Negative contamination threshold |
 | `+1035` | `ERR_CPM_MEASURE_NO_BASELINE` | Blank procedure name passed to `MeasureBaseline` |
+| `+1036` | `ERR_CPM_MEASURE_NO_VALID_SAMPLES` | No measured read in a harness run produced a value |
+| `+1037` | `ERR_CPM_STATS_OUT_OF_DOMAIN` | Sample vector contains a negative or non-finite value |
 
 ### `M_cPM_TimeWasters`
 
