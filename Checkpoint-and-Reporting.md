@@ -131,11 +131,16 @@ Debug.Print cPM.ReportAsText
 
 ```text
 CHECKPOINT REPORT | RunLabel=ImportWorkflow
-Seq | Checkpoint | DeltaSeconds | CumulativeSeconds | MethodName | Note
-1 | LoadValues | 0.204881200 | 0.204881200 | QPC |
-2 | WriteFormulas | 0.771003400 | 0.975884600 | QPC |
-3 | Recalculate | 1.918224100 | 2.894108700 | QPC | Full workbook calculation pass
+Seq | Checkpoint    | DeltaSeconds | CumulativeSeconds | MethodName | Note
+----+---------------+--------------+-------------------+------------+-------------------------------
+  1 | LoadValues    |  0.204881200 |       0.204881200 | QPC        |
+  2 | WriteFormulas |  0.771003400 |       0.975884600 | QPC        |
+  3 | Recalculate   |  1.918224100 |       2.894108700 | QPC        | Full workbook calculation pass
 ```
+
+Column widths are sized from the data, so nothing is truncated however long a
+checkpoint name happens to be, and the numeric columns are right-aligned so the
+decimals line up.
 
 With no checkpoints:
 

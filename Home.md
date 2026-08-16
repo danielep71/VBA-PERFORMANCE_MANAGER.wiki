@@ -9,7 +9,7 @@
 [![Excel VBA](https://img.shields.io/badge/Excel_VBA-32%20%2F%2064--bit-217346?style=for-the-badge&logo=microsoft-excel&logoColor=white)](https://github.com/danielep71/vba-performance_manager)
 [![Pure VBA](https://img.shields.io/badge/Implementation-Pure_VBA-00599C?style=for-the-badge)](https://github.com/danielep71/vba-performance_manager)
 [![QPC](https://img.shields.io/badge/Default_Backend-QueryPerformanceCounter-c2185b?style=for-the-badge)](Timer-Methods)
-[![Regression](https://img.shields.io/badge/Regression-52_Cases_·_288_Assertions-d97706?style=for-the-badge)](Testing-and-Validation)
+[![Regression](https://img.shields.io/badge/Regression-69_Cases_·_468_Assertions-d97706?style=for-the-badge)](Testing-and-Validation)
 [![Statistics](https://img.shields.io/badge/Statistics-Median_·_P95_·_CV-0f766e?style=for-the-badge)](Statistics-and-Measurement)
 [![Version](https://img.shields.io/badge/Version-1.2.0-4c1d95?style=for-the-badge)](Version-History)
 
@@ -24,8 +24,8 @@
 | | |
 |---:|:---|
 | **6** | timing backends behind one session-bound interface |
-| **41** | public members — 24 methods and 18 properties |
-| **52** | regression cases running **288** deterministic assertions |
+| **44** | public members — 25 methods and 19 properties |
+| **69** | regression cases running **468** deterministic assertions, all green |
 | **23** | named error constants; **zero** magic numbers in the codebase |
 | **76 %** | of the class is documentation, at procedure level |
 | **2** | files to import. No reference, no add-in, no DLL |
@@ -150,7 +150,7 @@ CHANGELOG.md                             Version history
 | [Error Handling and Strict Mode](Error-Handling-and-Strict-Mode) | Error constants and raise policy |
 | [Architecture and Internal Design](Architecture-and-Internal-Design) | Internals and design reasoning |
 | [Benchmarking Guidance](Benchmarking-Guidance) | Practical measurement discipline |
-| [Testing and Validation](Testing-and-Validation) | The 52-case regression suite |
+| [Testing and Validation](Testing-and-Validation) | The 69-case regression suite |
 | [Examples and Usage Patterns](Examples-and-Usage-Patterns) | Worked patterns |
 | [Known Limitations](Known-Limitations) | Documented boundaries |
 | [FAQ](FAQ) | Common questions |

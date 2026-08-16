@@ -12,6 +12,26 @@
 
 ---
 
+## 🎛️ Named values
+
+Backends, pause strategies and error numbers are all selectable by name. The
+values are unchanged, so `StartTimer 5` and `StartTimer cPM_MethodQPC` are
+identical.
+
+| Enum | Covers |
+|---|---|
+| `cPM_TimerMethod` | `cPM_MethodSession` (0) through `cPM_MethodNow` (6) |
+| `cPM_PauseMethod` | `cPM_PauseSleep` (1) through `cPM_PauseNowLoop` (4) |
+| `cPM_ReadStatus` | `cPM_ReadOK` and the four failure conditions |
+| `cPM_Error` · `cPM_TWError` | Every error number this component raises |
+
+> [!IMPORTANT]
+> `cPM_TimerMethod` and `cPM_PauseMethod` share the numbers 1–4 and mean
+> entirely different things. Separate types make `cPM.Pause 0.5,
+> cPM_MethodTimeGetTime` a **compile error** rather than a silent wrong choice.
+
+---
+
 ## 🔒 The session model
 
 `cPerformanceManager` binds a backend when the session starts and validates every elapsed read against it.
@@ -104,13 +124,14 @@ The presentation companion. Two modes:
 </details>
 
 <details>
-<summary><strong>📊 Measurement and statistics — new in 1.2.0</strong></summary>
+<summary><strong>📊 Measurement and statistics</strong></summary>
 
 <br>
 
 | Member | Returns |
 |---|---|
-| `MeasureProcedure(Name, [Iterations], [Warmup], [Method])` | `Double()` |
+| `MeasureProcedure(Name, [Iterations], [Warmup], [Method], [FailedReadsOut], [LastFailureStatusOut])` | `Double()` |
+| `MeasureBaseline(EmptyProcName, [Iterations], [Warmup], [Method])` | `Double()` |
 | `MeasureOverhead_Samples([Iterations], [Warmup], [Method])` | `Double()` |
 | `Stats_Median` · `Stats_Min` · `Stats_Max` · `Stats_Mean` | `Double` |
 | `Stats_Percentile(S, Percent)` · `Stats_StdDev` · `Stats_CoefficientOfVariation` | `Double` |
@@ -155,6 +176,7 @@ Full detail: **[Checkpoint and Reporting](Checkpoint-and-Reporting)**.
 | `HasActiveSession` | `Boolean` (get) | Whether a session is live |
 | `MethodName(Idx)` | `String` (get) | Readable backend label; `""` outside 1–6 |
 | `StrictMode` | `Boolean` (**get/let**) | Error policy |
+| `LastReadStatus` | `cPM_ReadStatus` (get) | Outcome of the most recent native read |
 
 Full detail: **[State Inspection and Debugging](State-Inspection-and-Debugging)**.
 

@@ -63,9 +63,65 @@ Warm-up iterations run first and are discarded, so cold code paths and caches do
 > [!NOTE]
 > `Application.Run` adds a dispatch cost to every sample. Measure it on your own machine rather than assuming a figure. The harness suits work measured in **milliseconds or longer**.
 >
-> `MeasureOverhead_Samples` measures the backend timing cycle only and does **not** dispatch through `Application.Run`, so it is not a matched baseline for `MeasureProcedure`. For one, run `MeasureProcedure` against an empty `Public Sub`; a dedicated helper is tracked in [#7](https://github.com/danielep71/vba-performance_manager/issues/7).
+> `MeasureOverhead_Samples` measures the backend timing cycle only and does **not** dispatch through `Application.Run`, so it is not a matched baseline for `MeasureProcedure`. Use **`MeasureBaseline`** instead — see below.
 
 Measurement runs on an **isolated worker instance**, so your own session, checkpoints, and run label are never disturbed.
+
+Because that worker is released before the vector is returned, its read outcome
+cannot be reached through `LastReadStatus`. Two optional arguments report it:
+
+```vb
+Dim S() As Double, Failed As Long, Status As cPM_ReadStatus
+S = cPM.MeasureProcedure("MyWorkload", 30, 3, cPM_MethodQPC, Failed, Status)
+
+If Failed > 0 Then
+    Debug.Print Failed & " read(s) failed - the samples are not trustworthy."
+End If
+```
+
+> [!IMPORTANT]
+> A run in which every read failed produces an all-zero vector, which is
+> otherwise indistinguishable from measuring a procedure that does nothing.
+> Check `Failed` before trusting any statistic derived from the samples.
+
+---
+
+### `MeasureBaseline`
+
+```vb
+Function MeasureBaseline( _
+    ByVal EmptyProcedureName As String, _
+    Optional ByVal Iterations As Long = 30, _
+    Optional ByVal WarmupIterations As Long = 3, _
+    Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC) As Double()
+```
+
+Runs an empty procedure through the **same dispatch path** as a real workload,
+so its median is a baseline that can legitimately be subtracted.
+
+```vb
+Dim Work() As Double, Base() As Double
+
+Work = cPM.MeasureProcedure("MyWorkload", 30, 3)
+Base = cPM.MeasureBaseline("cPM_BaselineEmpty", 30, 3)
+
+Debug.Print "Net: " & (cPM.Stats_Median(Work) - cPM.Stats_Median(Base))
+```
+
+Subtract **medians**, not means. Both vectors are right-skewed, and subtracting
+two means compounds the contamination in each.
+
+> [!NOTE]
+> You supply the empty procedure. `Application.Run` cannot reach anything in a
+> module declared `Option Private Module`, which the companion TW module uses to
+> keep its internals out of the Macro dialog — so a bundled empty `Sub` would
+> need a third file containing two lines. Add this once, anywhere in a standard
+> module:
+>
+> ```vb
+> Public Sub cPM_BaselineEmpty()
+> End Sub
+> ```
 
 ---
 

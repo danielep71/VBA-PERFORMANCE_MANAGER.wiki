@@ -19,11 +19,70 @@ The project follows [Semantic Versioning](https://semver.org/). The full technic
 
 | Version | Date | Theme |
 |:---:|:---:|---|
+| **[1.3.0](#-version-130)** | Unreleased | Static analysis gate · named values · honest statistics |
 | **[1.2.0](#-version-120)** | 2026-08-14 | Correctness hardening · measurement harness · statistics |
 | **[1.1.0](#-version-110)** | 2026-04-18 | Structured checkpoints and reporting |
 | **[1.0.0](#-version-100)** | 2026-03-28 | Initial public release |
 
 </div>
+
+---
+
+## 🧭 Version 1.3.0
+
+**Status:** Unreleased — merged to `main`
+
+### Summary
+
+Version 1.3.0 turns process discipline into enforcement, names every value the
+API takes, and corrects a statistic that could certify a failed measurement as
+clean.
+
+### ✨ Added
+
+| Area | Addition |
+|---|---|
+| CI | `tools/vba_lint.py` — twelve static checks over the exported sources, run on every push and required by branch protection. Six correspond to defects that actually reached this repository |
+| Harness | `MeasureBaseline` — an empty procedure through the same dispatch path, so its median can legitimately be subtracted |
+| Harness | `FailedReadsOut` and `LastFailureStatusOut` on `MeasureProcedure`, surfacing the worker's read outcome |
+| Named values | `cPM_TimerMethod`, `cPM_PauseMethod`, `cPM_Error`, `cPM_TWError` |
+| Errors | `ERR_CPM_STATS_UNDEFINED_CV`, `ERR_CPM_STATS_BAD_CV_THRESHOLD`, `ERR_CPM_MEASURE_NO_BASELINE` |
+| Release | `tools/release_provenance.py` and `RELEASING.md` |
+| Project | Issue and pull request templates |
+| Testing | Suite grows from 63 to **69 cases**, 468 assertions |
+
+### 🔄 Changed
+
+- **`Stats_CoefficientOfVariation` now raises when the sample mean is not
+  strictly positive.** Earlier releases returned zero. For non-negative timing
+  data a zero mean means every observation was zero — what a run of failed
+  non-strict reads produces — and returning zero made `Stats_IsContaminated`
+  report that run as perfectly stable.
+- **`Stats_IsContaminated` fails safe.** A sample set whose validity cannot be
+  established is reported as contaminated rather than clean.
+- **`MeasureProcedure` qualifies an unqualified name with `ThisWorkbook`.**
+  `Application.Run` previously resolved against the active workbook.
+- **`ReportAsText` emits an aligned table**, with column widths sized from the
+  data.
+- **`Pause` methods 3 and 4 no longer overshoot** by up to a second.
+
+### 🛠️ Fixed
+
+- `Stats_IsContaminated` rejects a negative `CvThreshold`, which previously
+  reported every sample set as contaminated.
+- The checkpoint usage example set its run label before `StartTimer`, which
+  clears it, so the shipped example produced an unlabelled report.
+
+### ⚠️ Upgrade notes
+
+`Stats_CoefficientOfVariation` raising where it previously returned zero is a
+behavioral change. It ships in a minor release because the old return value was
+not a useful contract — it was an incorrect answer for an undefined quantity
+that could certify a failed measurement as clean.
+
+`MeasureProcedure`'s resolution change affects callers who relied on an
+unqualified name resolving to the active workbook. Pass a qualified name such as
+`'Other.xlsm'!Proc` to measure elsewhere.
 
 ---
 

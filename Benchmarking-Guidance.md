@@ -99,7 +99,11 @@ If your workload runs in less time than that, you are measuring the instrument. 
 > [!NOTE]
 > `MeasureProcedure` calls through `Application.Run`, which adds a dispatch cost to every sample. Measure it on your own machine rather than assuming a figure. The harness suits work measured in **milliseconds or longer**.
 >
-> Note that `MeasureOverhead_Samples` does **not** dispatch through `Application.Run`, so it is not a matched baseline. For one, run `MeasureProcedure` against an empty `Public Sub` — a dedicated helper is tracked in [#7](https://github.com/danielep71/vba-performance_manager/issues/7).
+> Note that `MeasureOverhead_Samples` does **not** dispatch through `Application.Run`, so it is not a matched baseline. Use **`MeasureBaseline`** for that, and subtract medians:
+>
+> ```vb
+> Net = cPM.Stats_Median(Work) - cPM.Stats_Median(cPM.MeasureBaseline("cPM_BaselineEmpty"))
+> ```
 
 ---
 

@@ -107,7 +107,12 @@ Consequences:
 
 - suits work measured in **milliseconds or longer**
 - the target must be a **`Public Sub` in a standard module** — not a class method, not `Private`, not in an `Option Private Module` module
-- for sub-millisecond work, subtract a baseline from `MeasureOverhead_Samples`
+- for sub-millisecond work, subtract a dispatch-matched baseline obtained from `MeasureBaseline`, **not** from `MeasureOverhead_Samples`, which never dispatches
+
+> [!NOTE]
+> An unqualified procedure name is resolved against the workbook hosting the
+> class, not the active workbook. To measure a procedure elsewhere, pass a
+> qualified name such as `'Other.xlsm'!Proc`.
 
 ---
 

@@ -113,6 +113,9 @@ All offsets are relative to `vbObjectError`.
 | `+1030` | `ERR_CPM_STATS_NO_SAMPLES` | Statistics on an empty vector |
 | `+1031` | `ERR_CPM_STATS_BAD_PERCENTILE` | Percentile outside 0–100 |
 | `+1032` | `ERR_CPM_MEASURE_BLANK_PROC` | Blank procedure name |
+| `+1033` | `ERR_CPM_STATS_UNDEFINED_CV` | Coefficient of variation requested for a non-positive mean |
+| `+1034` | `ERR_CPM_STATS_BAD_CV_THRESHOLD` | Negative contamination threshold |
+| `+1035` | `ERR_CPM_MEASURE_NO_BASELINE` | Blank procedure name passed to `MeasureBaseline` |
 
 ### `M_cPM_TimeWasters`
 
@@ -121,10 +124,14 @@ All offsets are relative to `vbObjectError`.
 | `+2200` | `ERR_TW_BEGIN_BLANK_KEY` | Blank key passed to `PM_TW_BeginSession` |
 | `+2201` | `ERR_TW_END_BLANK_KEY` | Blank key passed to `PM_TW_EndSession` |
 | `+2202` | `ERR_TW_ISACTIVE_BLANK_KEY` | Blank key passed to `PM_TW_IsInstanceActive` |
+| `+2203` | `ERR_TW_CALCULATION_UNAVAILABLE` | Calculation suppression requested but no baseline could be captured |
 | `+2600` | `ERR_TW_REPORT_NO_INSTANCE` | `Nothing` instance passed to the report writer |
 | `+2601` | `ERR_TW_REPORT_NO_TARGET` | `Nothing` target range passed to the report writer |
 
 > [!NOTE]
+> These are exposed as the public `cPM_Error` and `cPM_TWError` enums, so a
+> caller can trap `ERR_CPM_STATS_UNDEFINED_CV` by name rather than by offset.
+>
 > The numbering leaves deliberate gaps between groups — `10xx` core, `102x` checkpoints, `103x` statistics, `22xx` TW sessions, `26xx` report output — so a new error can be added to any group without disturbing the others.
 
 ---
