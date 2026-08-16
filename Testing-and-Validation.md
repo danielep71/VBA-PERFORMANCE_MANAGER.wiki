@@ -1,11 +1,11 @@
 # 🧪 Testing and Validation
 
-> **69 cases · 468 assertions · one entry point.**
+> **72 cases · 511 assertions · one entry point.**
 
 <div align="center">
 
-[![Cases](https://img.shields.io/badge/Cases-69-217346?style=flat-square)](#-what-the-suite-covers)
-[![Assertions](https://img.shields.io/badge/Assertions-468-d97706?style=flat-square)](#-what-the-suite-covers)
+[![Cases](https://img.shields.io/badge/Cases-72-217346?style=flat-square)](#-what-the-suite-covers)
+[![Assertions](https://img.shields.io/badge/Assertions-511-d97706?style=flat-square)](#-what-the-suite-covers)
 [![Helpers](https://img.shields.io/badge/Assertion_Helpers-8-00599C?style=flat-square)](#-the-assertion-library)
 [![Log](https://img.shields.io/badge/Output-Worksheet_Log-0f766e?style=flat-square)](#-output)
 

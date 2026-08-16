@@ -22,13 +22,35 @@ identical.
 |---|---|
 | `cPM_TimerMethod` | `cPM_MethodSession` (0) through `cPM_MethodNow` (6) |
 | `cPM_PauseMethod` | `cPM_PauseSleep` (1) through `cPM_PauseNowLoop` (4) |
-| `cPM_ReadStatus` | `cPM_ReadOK` and the four failure conditions |
+| `cPM_ReadStatus` | `cPM_ReadOK` and the five non-OK conditions |
 | `cPM_Error` · `cPM_TWError` | Every error number this component raises |
 
 > [!IMPORTANT]
 > `cPM_TimerMethod` and `cPM_PauseMethod` share the numbers 1–4 and mean
 > entirely different things. Separate types make `cPM.Pause 0.5,
 > cPM_MethodTimeGetTime` a **compile error** rather than a silent wrong choice.
+
+### `cPM_ReadStatus`
+
+A returned zero means nothing on its own. The status is what qualifies it.
+
+| Value | Meaning |
+|---|---|
+| `cPM_ReadOK` | The value is a real measurement |
+| `cPM_ReadQpcFailed` | `QueryPerformanceCounter` failed |
+| `cPM_ReadSystemTimeFailed` | `timeGetSystemTime` failed |
+| `cPM_ReadSystemTimeFormatInvalid` | `timeGetSystemTime` returned an unexpected format |
+| `cPM_ReadFallbackToMethod2` | The requested backend was unreadable; backend 2 was bound |
+| `cPM_ReadElapsedInvalid` | The timing source moved backwards; the value was clamped |
+
+`cPM_ReadFallbackToMethod2` is not a failure. The session is valid and the
+measurement usable — it records that the requested backend was coerced, so the
+coercion is visible rather than silent.
+
+The name says *read* because most failures are native read failures, but
+`cPM_ReadElapsedInvalid` covers the arithmetic validation that follows a
+successful read. Both make the returned zero meaningless in the same way, so
+they share one channel.
 
 ---
 
@@ -176,7 +198,7 @@ Full detail: **[Checkpoint and Reporting](Checkpoint-and-Reporting)**.
 | `HasActiveSession` | `Boolean` (get) | Whether a session is live |
 | `MethodName(Idx)` | `String` (get) | Readable backend label; `""` outside 1–6 |
 | `StrictMode` | `Boolean` (**get/let**) | Error policy |
-| `LastReadStatus` | `cPM_ReadStatus` (get) | Outcome of the most recent native read |
+| `LastReadStatus` | `cPM_ReadStatus` (get) | Outcome of the most recent attempt to obtain an elapsed value |
 
 Full detail: **[State Inspection and Debugging](State-Inspection-and-Debugging)**.
 

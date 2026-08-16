@@ -92,9 +92,15 @@ End If
 ```
 
 > [!IMPORTANT]
-> A run in which every read failed produces an all-zero vector, which is
-> otherwise indistinguishable from measuring a procedure that does nothing.
-> Check `Failed` before trusting any statistic derived from the samples.
+> A failed read contributes **no sample**. Storing its zero would make the
+> failure look like the fastest run in the set, so it is excluded instead.
+>
+> | Consequence | |
+> |---|---|
+> | `Stats_Count(Samples)` | May be less than `Iterations` |
+> | `Iterations - Stats_Count` | Is the measured-failure count |
+> | `FailedReadsOut` | Counts every failed read, warm-up included, so it can exceed the shortfall |
+> | No measured read succeeded | Raises `ERR_CPM_MEASURE_NO_VALID_SAMPLES` |
 
 ---
 

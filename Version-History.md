@@ -49,7 +49,7 @@ clean.
 | Errors | `ERR_CPM_STATS_UNDEFINED_CV`, `ERR_CPM_STATS_BAD_CV_THRESHOLD`, `ERR_CPM_MEASURE_NO_BASELINE` |
 | Release | `tools/release_provenance.py` and `RELEASING.md` |
 | Project | Issue and pull request templates |
-| Testing | Suite grows from 63 to **69 cases**, 468 assertions |
+| Testing | Suite grows from 63 to **72 cases**, 511 assertions |
 
 ### 🔄 Changed
 

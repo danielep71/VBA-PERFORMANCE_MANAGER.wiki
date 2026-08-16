@@ -39,7 +39,7 @@ If you already imported them in the wrong order, nothing is broken — just impo
 
 | File | Repository path | Purpose |
 |---|---|---|
-| `M_cPM_Test` | `test/M_cPM_Test.bas` | Full regression suite — 69 cases, 468 assertions |
+| `M_cPM_Test` | `test/M_cPM_Test.bas` | Full regression suite — 72 cases, 511 assertions |
 | `M_cPM_DEMO` | `demo/M_cPM_DEMO.bas` | Interactive demo |
 | `M_cPM_USAGE_EXAMPLES` | `demo/M_cPM_USAGE_EXAMPLES.bas` | Worked examples |
 | `M_DEMO_BUILDER` | `demo/M_DEMO_BUILDER.bas` | Worksheet and status-bar presentation helpers |
@@ -107,7 +107,7 @@ If you imported the regression suite:
 Run_cPerformanceManager_RegressionSuite
 ```
 
-69 cases and 468 assertions, written to a dedicated worksheet log and summarised in the Immediate Window. See **[Testing and Validation](Testing-and-Validation)**.
+72 cases and 511 assertions, written to a dedicated worksheet log and summarised in the Immediate Window. See **[Testing and Validation](Testing-and-Validation)**.
 
 ---
 
