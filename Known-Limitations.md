@@ -66,6 +66,28 @@ workbook lifecycle events.
 
 ---
 
+## 🧪 32-bit Office is not execution-certified
+
+The component compiles and runs on both bitnesses through `VBA7` / `Win64`
+conditional compilation, but a test run certifies only the bitness it ran on.
+
+The arithmetic is shared. The signed-to-unsigned reinterpretation that the
+32-bit tick-count path needs is `UInt32ToDouble`, verified at all four boundary
+values on whichever bitness the suite runs. What remains bitness-specific is the
+declaration binding, the API return itself, and the `RolloverSeconds` constant
+for backend 2.
+
+> [!NOTE]
+> This is a materially smaller untested surface than the whole branch, but it is
+> not zero. Treat 32-bit as **supported by construction and by shared
+> arithmetic, not execution-certified**, until a release states otherwise in its
+> provenance block.
+
+The pre-VBA7 branch targets Office 2007 and earlier and is retained for
+completeness rather than because any supported host reaches it.
+
+---
+
 ## 🎚️ Backends are not equally suitable
 
 All six are supported; only one is a benchmark path.
