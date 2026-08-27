@@ -1,10 +1,10 @@
 # 🚨 Error Handling and Strict Mode
 
-> **Every raised error number is a named constant — no bare `vbObjectError` offset appears anywhere in the code.**
+> **Every error number raised by the component is a named constant — no bare `vbObjectError` offset appears anywhere in the code.**
 
 <div align="center">
 
-[![Constants](https://img.shields.io/badge/Error_Constants-23_Named-217346?style=flat-square)](#-complete-error-number-reference)
+[![Constants](https://img.shields.io/badge/Error_Values-30_Named-217346?style=flat-square)](#-complete-error-number-reference)
 [![Magic numbers](https://img.shields.io/badge/Magic_Numbers-Zero-2ea44f?style=flat-square)](#-complete-error-number-reference)
 [![Default](https://img.shields.io/badge/StrictMode-True_by_default-d97706?style=flat-square)](#-what-strictmode-controls)
 
@@ -22,7 +22,9 @@ A timing utility can fail in two very different ways:
 `cPerformanceManager` addresses both explicitly, through session validation, backend availability checks, the `StrictMode` property, and contract validation on the checkpoint surface.
 
 > [!NOTE]
-> As of v1.2.0 every raised error number is declared as a named constant in the class's `HARDENING CONSTANTS` block. The full set can be reviewed in one place, so collisions stay visible.
+> v1.2.0 removed bare error offsets from shipped source. v1.3.0 exposes the
+> complete named set through `cPM_Error` and `cPM_TWError`: 24 class errors and
+> 6 companion-module errors.
 
 ---
 
@@ -34,18 +36,10 @@ cPM.StrictMode = True     'default
 
 `StrictMode` decides whether the class **fails fast** or **falls back** where a fallback has been explicitly defined.
 
-It affects these internal paths:
-
-| Helper | Influences |
-|---|---|
-| `Method_NormalizeStart` | `StartTimer` |
-| `Method_ResolveElapsed` | `ElapsedSeconds`, `ElapsedTime`, `Checkpoint` |
-| `Elapsed_ComputeSeconds` | Every elapsed read |
-| `Elapsed_Validate` | Backends 1, 2, 3, 4, 6 |
-| `Get_SystemTimeMs` | Backend 4 |
-| `EnsureTimerResolution1ms` | Backend 3 |
-| `Get_NextTimestampSeconds` · `QPC_Get_NextTimestampTick` | `AlignToNextTick` |
-| `ResetEnvironment` | Cleanup |
+It governs fallback policy for timer start/read operations, alignment,
+multimedia timer-resolution acquisition/release, and a Calculation request that
+cannot be honored by the shared TimeWasters manager. It does not turn contract
+violations into usable results.
 
 ---
 
@@ -59,11 +53,11 @@ It affects these internal paths:
 | Invalid explicit elapsed method | Raises | Uses the session method |
 | Explicit method ≠ session method | Raises | Uses the session method |
 | Resolved method impossible | Raises | Returns `0` |
-| Negative elapsed after rollover correction | Raises | Clamps to `0` |
-| QPC read failure | Raises | Returns `0` |
-| `timeGetSystemTime` failure or wrong format | Raises | Returns `0` |
+| Negative elapsed after rollover correction | Raises after publishing status | Returns `0` with `cPM_ReadElapsedInvalid` |
+| QPC read failure | Raises after publishing status | Returns `0` with `cPM_ReadQpcFailed` |
+| `timeGetSystemTime` failure or wrong format | Raises after publishing status | Returns `0` with the corresponding status |
 | `timeBeginPeriod(1)` failure | Raises | Continues without 1 ms resolution |
-| `timeEndPeriod(1)` failure | Raises **after** TW cleanup | Silent |
+| `timeEndPeriod(1)` failure | Raises **after** TW cleanup | Does not raise; the request remains marked for a later cleanup retry |
 | Tick alignment exceeds the spin guard | Raises | Returns a current timestamp |
 
 > [!IMPORTANT]
@@ -82,6 +76,11 @@ Checkpoint and statistics validation is **not** governed by `StrictMode`. These 
 | Statistics requested for an empty or uninitialised vector | `ERR_CPM_STATS_NO_SAMPLES` |
 | Percentile outside 0–100 | `ERR_CPM_STATS_BAD_PERCENTILE` |
 | Blank procedure name in `MeasureProcedure` | `ERR_CPM_MEASURE_BLANK_PROC` |
+| Undefined coefficient of variation | `ERR_CPM_STATS_UNDEFINED_CV` |
+| Negative contamination threshold | `ERR_CPM_STATS_BAD_CV_THRESHOLD` |
+| Blank procedure name in `MeasureBaseline` | `ERR_CPM_MEASURE_NO_BASELINE` |
+| No valid measured harness sample | `ERR_CPM_MEASURE_NO_VALID_SAMPLES` |
+| Negative or non-finite timing observation | `ERR_CPM_STATS_OUT_OF_DOMAIN` |
 | Blank instance key in the shared TW manager | `ERR_TW_BEGIN_BLANK_KEY` · `ERR_TW_END_BLANK_KEY` · `ERR_TW_ISACTIVE_BLANK_KEY` |
 | `Nothing` passed to `cPM_Report_WriteToRange` | `ERR_TW_REPORT_NO_INSTANCE` · `ERR_TW_REPORT_NO_TARGET` |
 
@@ -108,6 +107,7 @@ All offsets are relative to `vbObjectError`.
 | `+1011` | `ERR_CPM_TIMEGETSYSTEMTIME_FAILED` | `timeGetSystemTime` failed |
 | `+1012` | `ERR_CPM_TIMEGETSYSTEMTIME_FORMAT` | `timeGetSystemTime` returned a non-`TIME_MS` format |
 | `+1013` | `ERR_CPM_NEGATIVE_ELAPSED` | Elapsed negative after rollover correction |
+| `+1014` | `ERR_CPM_START_CAPTURE_FAILED` | Defensive: neither requested nor fallback backend supplied a valid start |
 | `+1020` | `ERR_CPM_CHECKPOINT_NO_SESSION` | `Checkpoint` before `StartTimer` |
 | `+1021` | `ERR_CPM_RUNLABEL_AFTER_CAPTURE` | Run label set after capture began |
 | `+1030` | `ERR_CPM_STATS_NO_SAMPLES` | Statistics on an empty vector |
@@ -180,10 +180,10 @@ Public Sub Example_ErrorHandling()
 
     Set cPM = New cPerformanceManager
     cPM.StrictMode = True
-    cPM.StartTimer 5
+    cPM.StartTimer cPM_MethodQPC
 
     On Error Resume Next
-    Dummy = cPM.ElapsedSeconds(2)          'mismatched backend
+    Dummy = cPM.ElapsedSeconds(cPM_MethodTickCount)   'mismatched backend
 
     If Err.Number <> 0 Then
         Debug.Print "Number : " & Err.Number
@@ -199,7 +199,9 @@ Public Sub Example_ErrorHandling()
 End Sub
 ```
 
-Every raised error carries a `Source` of the form `cPerformanceManager.ProcedureName` or `M_cPM_TimeWasters.ProcedureName`, so the origin is unambiguous.
+Every component-raised error carries a `Source` naming the class/module and
+operation. An error raised by a procedure invoked through `Application.Run`
+retains that procedure's own error identity after worker cleanup.
 
 ---
 
@@ -208,7 +210,9 @@ Every raised error carries a `Source` of the form `cPerformanceManager.Procedure
 - **Develop and test in strict mode.** It exposes mistakes at the point of misuse rather than as a wrong number later.
 - **Use non-strict only deliberately**, when you understand what the fallback means for correctness.
 - **Always clean up through a `CleanExit` path**, so `ResetEnvironment` runs whether or not an error fired.
-- **Treat class errors as signals.** Every one of them means the measurement you were about to take would have been wrong.
+- **Treat component errors as evidence, not noise.** Preserve number, source,
+  description, `LastReadStatus`, active backend, and cleanup outcome before
+  deciding whether a retry or fallback is valid.
 
 ---
 

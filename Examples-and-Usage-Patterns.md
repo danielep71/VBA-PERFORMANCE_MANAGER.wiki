@@ -1,15 +1,20 @@
 # 💡 Examples and Usage Patterns
 
-> **Copy-paste patterns for the things people actually do.**
+> **Practical patterns to adapt to your workbook and measurement question.**
 
 <div align="center">
 
 [![Patterns](https://img.shields.io/badge/Patterns-9-217346?style=flat-square)](#-index)
-[![Ready](https://img.shields.io/badge/Code-Copy_Paste_Ready-2ea44f?style=flat-square)](#-1-basic-timing)
+[![Cleanup](https://img.shields.io/badge/Production-Use_CleanExit-2ea44f?style=flat-square)](#-9-the-safe-cleanup-pattern)
 
 </div>
 
 ---
+
+> [!IMPORTANT]
+> Patterns 1–8 keep the focal API call visible. In production, put the body
+> inside the `CleanFail` / `CleanExit` lifecycle shown in pattern 9 so
+> `ResetEnvironment` runs after both success and failure.
 
 ## 📑 Index
 
@@ -37,7 +42,7 @@ Public Sub Example_BasicTiming()
 
     Set cPM = New cPerformanceManager
 
-    cPM.StartTimer 5
+    cPM.StartTimer cPM_MethodQPC
     Range("A1:A10000").Value = 1
     ElapsedS = cPM.ElapsedSeconds
 
@@ -61,7 +66,7 @@ Public Sub Example_MeasureOnceFormatOnce()
 
     Set cPM = New cPerformanceManager
 
-    cPM.StartTimer 5, False
+    cPM.StartTimer cPM_MethodQPC, False
     Application.Calculate
     ElapsedS = cPM.ElapsedSeconds
 
@@ -86,14 +91,19 @@ Public Sub Example_Benchmark()
 
     Dim cPM As cPerformanceManager
     Dim S() As Double
+    Dim FailedReads As Long
+    Dim LastFailure As cPM_ReadStatus
 
     Set cPM = New cPerformanceManager
 
-    S = cPM.MeasureProcedure("Workload_WriteRange", 30, 3)
+    S = cPM.MeasureProcedure("Workload_WriteRange", 30, 3, _
+                             cPM_MethodQPC, FailedReads, LastFailure)
     Debug.Print cPM.Stats_Text(S, "Write 10k cells")
+    Debug.Print "Failed reads=" & FailedReads & _
+                "; last status=" & LastFailure
 
     If cPM.Stats_IsContaminated(S) Then
-        Debug.Print ">>> High variance. Re-run on a quieter machine."
+        Debug.Print ">>> High relative spread. Inspect conditions and repeat."
     End If
 
     cPM.ResetEnvironment
@@ -116,17 +126,23 @@ Public Sub Example_CompareApproaches()
 
     Dim cPM As cPerformanceManager
     Dim A() As Double, B() As Double
+    Dim MedianA As Double, MedianB As Double
 
     Set cPM = New cPerformanceManager
 
-    A = cPM.MeasureProcedure("Approach_CellByCell", 20, 3)
-    B = cPM.MeasureProcedure("Approach_BulkArray", 20, 3)
+    A = cPM.MeasureProcedure("Approach_CellByCell", 20, 3, cPM_MethodQPC)
+    B = cPM.MeasureProcedure("Approach_BulkArray", 20, 3, cPM_MethodQPC)
 
     Debug.Print cPM.Stats_Text(A, "Cell by cell")
     Debug.Print cPM.Stats_Text(B, "Bulk array")
 
-    Debug.Print "Median speedup: " & _
-                Format$(cPM.Stats_Median(A) / cPM.Stats_Median(B), "0.00") & "x"
+    MedianA = cPM.Stats_Median(A)
+    MedianB = cPM.Stats_Median(B)
+    If MedianB > 0# Then
+        Debug.Print "Median speedup: " & Format$(MedianA / MedianB, "0.00") & "x"
+    Else
+        Debug.Print "Median speedup unresolved: comparison median is zero."
+    End If
 
     cPM.ResetEnvironment
     Set cPM = Nothing
@@ -151,7 +167,9 @@ End Sub
 ```
 
 > [!IMPORTANT]
-> Compare **medians**, back to back on the same machine, and check both vectors for contamination first.
+> Compare **medians**, back to back in the same controlled Excel process, and
+> inspect both vectors for spread first. `Stats_IsContaminated` is a heuristic,
+> not mathematical proof that a result is valid or invalid.
 
 ---
 
@@ -165,7 +183,7 @@ Public Sub Example_Checkpoints()
 
     Set cPM = New cPerformanceManager
 
-    cPM.StartTimer 5, False, "ImportWorkflow"
+    cPM.StartTimer cPM_MethodQPC, False, "ImportWorkflow"
 
     Range("A1:A10000").Value = 1
     cPM.Checkpoint "LoadValues"
@@ -228,7 +246,7 @@ Public Sub Example_BenchmarkSuppressed()
     Set cPM = New cPerformanceManager
 
     cPM.TW_Turn_OFF
-    cPM.StartTimer 5
+    cPM.StartTimer cPM_MethodQPC
 
     Range("A1:A50000").Formula = "=ROW()"
 
@@ -256,10 +274,10 @@ Public Sub Example_StrictMode()
 
     Set cPM = New cPerformanceManager
     cPM.StrictMode = True
-    cPM.StartTimer 5
+    cPM.StartTimer cPM_MethodQPC
 
     On Error Resume Next
-    Dummy = cPM.ElapsedSeconds(2)          'mismatched backend
+    Dummy = cPM.ElapsedSeconds(cPM_MethodTickCount)   'mismatched backend
 
     If Err.Number <> 0 Then
         Debug.Print "Raised : " & Err.Number
@@ -281,16 +299,25 @@ Non-strict, for a diagnostic sweep across every backend:
 Public Sub Example_NonStrictSweep()
 
     Dim cPM As cPerformanceManager
-    Dim M   As Integer
+    Dim M   As cPM_TimerMethod
+    Dim ElapsedS As Double
+    Dim StartStatus As cPM_ReadStatus
+    Dim ReadStatus As cPM_ReadStatus
 
     Set cPM = New cPerformanceManager
     cPM.StrictMode = False
 
-    For M = 1 To 6
+    For M = cPM_MethodTimer To cPM_MethodNow
         cPM.StartTimer M
-        cPM.Pause 0.02, 1
-        Debug.Print cPM.MethodName(cPM.ActiveMethodID) & _
-                    "  " & Format$(cPM.ElapsedSeconds, "0.000000000")
+        StartStatus = cPM.LastReadStatus
+        cPM.Pause 0.02, cPM_PauseSleep
+        ElapsedS = cPM.ElapsedSeconds
+        ReadStatus = cPM.LastReadStatus
+        Debug.Print "requested=" & M & _
+                    " actual=" & cPM.ActiveMethodID & _
+                    " start=" & StartStatus & _
+                    " read=" & ReadStatus & _
+                    " seconds=" & Format$(ElapsedS, "0.000000000")
     Next M
 
     cPM.ResetEnvironment
@@ -300,7 +327,10 @@ End Sub
 ```
 
 > [!NOTE]
-> `ActiveMethodID` reports what was actually bound — under non-strict mode a request may have been downgraded.
+> `ActiveMethodID` reports what was actually bound — under non-strict mode a
+> request may have been downgraded. Capture `LastReadStatus` immediately after
+> `StartTimer`: a later elapsed read reports its own status. Do not combine
+> samples from different actual backends into one benchmark vector.
 
 ---
 
@@ -316,7 +346,7 @@ Public Sub Example_SafePattern()
     Set cPM = New cPerformanceManager
 
     cPM.TW_Turn_OFF
-    cPM.StartTimer 5, False, "Recalculation"
+    cPM.StartTimer cPM_MethodQPC, False, "Recalculation"
 
     Worksheets(1).UsedRange.Calculate
 
@@ -342,7 +372,7 @@ End Sub
 
 ```text
 1. Set cPM = New cPerformanceManager
-2. cPM.StartTimer 5
+2. cPM.StartTimer cPM_MethodQPC
 3. ... work ...
 4. read ElapsedSeconds or ElapsedTime
 5. cPM.ResetEnvironment          ← from a CleanExit label

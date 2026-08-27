@@ -1,6 +1,6 @@
 # ⚡ Quick Start
 
-> **From nothing to a trustworthy measurement in five minutes.**
+> **From import to a verified first measurement in five minutes.**
 
 <div align="center">
 
@@ -24,9 +24,10 @@ Public Sub QuickStart_FirstTiming()
     Dim cPM      As cPerformanceManager
     Dim ElapsedS As Double
 
+    On Error GoTo CleanFail
     Set cPM = New cPerformanceManager
 
-    cPM.StartTimer 5                          'bind the QPC backend
+    cPM.StartTimer cPM_MethodQPC              'bind the default QPC backend
 
     Range("A1:A10000").Value = 1              'the workload
 
@@ -36,8 +37,16 @@ Public Sub QuickStart_FirstTiming()
     Debug.Print "Elapsed (sec) : " & Format$(ElapsedS, "0.000000000")
     Debug.Print "Elapsed (txt) : " & cPM.ElapsedTime(, ElapsedS)
 
-    cPM.ResetEnvironment
-    Set cPM = Nothing
+CleanExit:
+    If Not cPM Is Nothing Then
+        cPM.ResetEnvironment
+        Set cPM = Nothing
+    End If
+    Exit Sub
+
+CleanFail:
+    Debug.Print "Error " & Err.Number & " - " & Err.Description
+    Resume CleanExit
 
 End Sub
 ```
@@ -47,6 +56,9 @@ Backend       : QPC
 Elapsed (sec) : 0.021884300
 Elapsed (txt) : 0:00:00 - 021 milliseconds - 884 microseconds - 300 nanoseconds
 ```
+
+The output is illustrative. The nanosecond field is formatting precision, not a
+claim that Excel or the workload was measured with nanosecond accuracy.
 
 > [!TIP]
 > Passing `ElapsedSeconds` into `ElapsedTime` formats the value you already measured instead of taking a **second** timing sample. Two bare calls would report two different numbers.
@@ -62,14 +74,28 @@ Public Sub QuickStart_Benchmark()
 
     Dim cPM As cPerformanceManager
     Dim S() As Double
+    Dim FailedReads As Long
+    Dim LastFailure As cPM_ReadStatus
 
+    On Error GoTo CleanFail
     Set cPM = New cPerformanceManager
 
-    S = cPM.MeasureProcedure("MyWorkload", 20, 3)
+    S = cPM.MeasureProcedure("MyWorkload", 20, 3, _
+                             cPM_MethodQPC, FailedReads, LastFailure)
     Debug.Print cPM.Stats_Text(S, "My workload")
+    Debug.Print "Failed reads: " & FailedReads & _
+                "; last status: " & LastFailure
 
-    cPM.ResetEnvironment
-    Set cPM = Nothing
+CleanExit:
+    If Not cPM Is Nothing Then
+        cPM.ResetEnvironment
+        Set cPM = Nothing
+    End If
+    Exit Sub
+
+CleanFail:
+    Debug.Print "Error " & Err.Number & " - " & Err.Description
+    Resume CleanExit
 
 End Sub
 
@@ -90,15 +116,19 @@ StdDev            : 0.002884100 s
 CoeffOfVariation  : 0.1305
 ```
 
+This is example output; your vector is the evidence.
+
 > [!IMPORTANT]
-> **Read the median and the minimum, not the mean.** Timing distributions are right-skewed — one scheduler interruption inflates the mean while barely moving the median. See **[Statistics and Measurement](Statistics-and-Measurement)**.
+> Use the median as the headline, treat the minimum as the fastest **observed**
+> run, and report sample count and spread. The mean is useful only alongside that
+> context. See **[Statistics and Measurement](Statistics-and-Measurement)**.
 
 ---
 
 ## 3️⃣ Instrument a multi-phase workflow
 
 ```vb
-cPM.StartTimer 5, False, "Import run"
+cPM.StartTimer cPM_MethodQPC, False, "Import run"
 
 LoadSourceData
 cPM.Checkpoint "Load"
@@ -131,7 +161,7 @@ You do not have to be timing anything to use this.
 ```vb
 cPM.TW_Turn_OFF                               'suppress Excel time-wasters
     '... heavy workbook automation ...
-cPM.TW_Turn_ON                                'restore exactly as found
+cPM.TW_Turn_ON                                'restore the captured baseline
 ```
 
 Keep anything you still need:
@@ -155,7 +185,7 @@ Public Sub SafePattern()
 
     Set cPM = New cPerformanceManager
 
-    cPM.StartTimer 5
+    cPM.StartTimer cPM_MethodQPC
         '... work ...
     Debug.Print cPM.ElapsedTime
 

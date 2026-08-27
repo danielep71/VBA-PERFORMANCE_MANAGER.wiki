@@ -14,19 +14,19 @@
 
 ## 🧭 The six backends
 
-| # | Backend | Resolution | Monotonic | Rollover |
+| # | Backend | Practical characteristic | Monotonic | Rollover |
 |:-:|---|---|:-:|---|
-| **1** | `Timer` | ~10 ms | — | Every 24 h at midnight |
-| **2** | `GetTickCount` / `GetTickCount64` | ~10–16 ms | ✅ | Win32 ≈49.7 days · Win64 none |
-| **3** | `timeGetTime` | 1 ms | ✅ | ≈49.7 days |
-| **4** | `timeGetSystemTime` | 1 ms | ✅ | ≈49.7 days |
-| **5** | **`QueryPerformanceCounter`** | **sub-µs** | ✅ | None in practice |
-| **6** | `Now() * 86400` | ~1 s | — | — |
+| **1** | `Timer` | Wall-clock, host-dependent coarse granularity | — | Every 24 h at midnight |
+| **2** | `GetTickCount` / `GetTickCount64` | Millisecond units; effective granularity is host-dependent | ✅ | Win32 ≈49.7 days · Win64 none in practical sessions |
+| **3** | `timeGetTime` | Millisecond counter; requests 1 ms timer resolution while held | ✅ | ≈49.7 days |
+| **4** | `timeGetSystemTime` | Millisecond counter with validated `TIME_MS` format | ✅ | ≈49.7 days |
+| **5** | **`QueryPerformanceCounter`** | **High-resolution; frequency is reported by the host** | ✅ | None in practical sessions |
+| **6** | `Now() * 86400` | Wall-clock, roughly second-scale | — | — |
 
 Select with the first argument to `StartTimer`:
 
 ```vb
-cPM.StartTimer 5          'QPC — the default
+cPM.StartTimer cPM_MethodQPC          'QPC — the default
 ```
 
 ---
@@ -60,7 +60,8 @@ Practical for medium-duration work.
 
 **Method 5**
 
-`QueryPerformanceCounter`. Monotonic, sub-microsecond, and the only backend suitable for fine-grained benchmarking.
+`QueryPerformanceCounter`. Monotonic and high-resolution, and the recommended
+backend for fine-grained benchmarking.
 
 The default, and the path the class optimises.
 
@@ -72,10 +73,17 @@ The default, and the path the class optimises.
 ## ⚡ 5 — QueryPerformanceCounter (recommended)
 
 ```vb
-cPM.StartTimer 5
+cPM.StartTimer cPM_MethodQPC
 ```
 
-QPC ticks and frequency are stored as `Currency`, which VBA holds as a scaled 64-bit integer. Because the tick delta and the frequency carry the **same** scaling, it cancels in the division and the elapsed value is exact.
+QPC ticks and frequency are stored as `Currency`, which VBA represents with a
+scaled 64-bit payload. The common scale cancels in the tick-delta/frequency
+ratio before conversion to `Double`; the final floating-point result remains
+subject to ordinary `Double` rounding.
+
+Windows documents QPC as a high-resolution, monotonically nondecreasing
+counter whose frequency is fixed at system boot. See
+**[Acquiring high-resolution time stamps](https://learn.microsoft.com/en-us/windows/win32/sysinfo/acquiring-high-resolution-time-stamps)**.
 
 Availability is checked once in `Class_Initialize`. If QPC is unavailable:
 
@@ -123,14 +131,17 @@ After rollover correction, a negative elapsed time can only mean the timing sour
 | Strict | Raises `ERR_CPM_NEGATIVE_ELAPSED` |
 | Non-strict | Clamps to zero |
 
-Applied to backends 1, 2, 3, 4 and 6. Skipped for 5.
+The validation path applies to backends 1, 2, 3, 4 and 6, but backend 1 first
+treats any negative raw `Timer` delta as midnight rollover. It therefore cannot
+distinguish a daytime backward clock adjustment from midnight. Backend 5 skips
+the check because QPC is monotonic.
 
 ---
 
 ## 🎯 `AlignToNextTick`
 
 ```vb
-cPM.StartTimer 5, True
+cPM.StartTimer cPM_MethodQPC, True
 ```
 
 Polls until the counter advances, so the session starts on a fresh tick rather than partway through one.
@@ -147,8 +158,8 @@ Method 6 cannot be meaningfully aligned at this granularity and returns immediat
 Once `StartTimer` binds a backend, every elapsed read is validated against it:
 
 ```vb
-cPM.StartTimer 5                'bind QPC
-Debug.Print cPM.ElapsedSeconds(2)   'strict mode: raises
+cPM.StartTimer cPM_MethodQPC                'bind QPC
+Debug.Print cPM.ElapsedSeconds(cPM_MethodTickCount)   'strict mode: raises
 ```
 
 | Mode | Behaviour on mismatch |
@@ -168,14 +179,15 @@ This makes the most common VBA timing bug — measuring with one clock and readi
 | QPC unavailable | **2** |
 | Millisecond work, want 1 ms timer resolution | **3** |
 | Comparing backends, teaching, diagnostics | **1** and **6** |
-| Wall-clock stamps rather than durations | **6** |
+| Compatibility, teaching, or wall-clock comparison | **6** |
 
 > [!TIP]
 > Before benchmarking anything small, establish your observed empty-cycle floor:
 > ```vb
 > Debug.Print cPM.Stats_Min(cPM.MeasureOverhead_Samples(1000, 10))
 > ```
-> Intervals shorter than that cannot be measured meaningfully on this machine.
+> When the workload is at or below that scale, instrument cost can dominate;
+> amplify the workload before interpreting small differences.
 
 ---
 

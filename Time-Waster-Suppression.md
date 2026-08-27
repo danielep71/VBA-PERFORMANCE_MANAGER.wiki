@@ -66,7 +66,8 @@ Because these settings are process-global, the class does **not** manage them di
 4. Last session ends         →  restores the original baseline, exactly once
 ```
 
-That means overlapping instances **cannot** corrupt each other:
+That coordinates overlapping instances under the documented single-threaded,
+stable-workbook-set model:
 
 ```vb
 Set A = New cPerformanceManager
@@ -108,11 +109,12 @@ cPM.TW_Turn_ON
 
 Deregisters this instance. Safe to call when not active — it is a no-op.
 
-### `TW_IsActive` · `TW_ActiveSessionCount`
+### `TW_IsActive` · `TW_ActiveSessionCount` · `TW_CalculationExempted`
 
 ```vb
 Debug.Print cPM.TW_IsActive              'this instance
 Debug.Print cPM.TW_ActiveSessionCount    'across all instances
+Debug.Print cPM.TW_CalculationExempted   'Calculation could not be controlled
 ```
 
 ---
@@ -126,7 +128,14 @@ Debug.Print cPM.TW_ActiveSessionCount    'across all instances
 PM_TW_EndAllSessions
 ```
 
-Restores the baseline if one was captured and clears all shared bookkeeping. Keep it somewhere reachable while developing — a button, or just run it from the Immediate Window.
+Restores the baseline if it is still captured and clears shared bookkeeping.
+Keep it reachable while developing.
+
+> [!CAUTION]
+> A hard `End` or project reset can erase the stored baseline itself. If
+> ownership or the prior Application state is uncertain, save work, close all
+> Excel windows, confirm `EXCEL.EXE` exits, and restart Excel instead of
+> guessing what to restore.
 
 ---
 
@@ -149,6 +158,8 @@ Each instance receives its shared-TW key from a module-level counter, **not** fr
 Public Sub Example_PerformanceOnly()
 
     Dim cPM As cPerformanceManager
+
+    On Error GoTo CleanFail
     Set cPM = New cPerformanceManager
 
     cPM.TW_Turn_OFF
@@ -156,8 +167,16 @@ Public Sub Example_PerformanceOnly()
     Range("A1:A50000").Formula = "=ROW()"
     Application.Calculate
 
-    cPM.ResetEnvironment          'ends the TW session too
-    Set cPM = Nothing
+CleanExit:
+    If Not cPM Is Nothing Then
+        cPM.ResetEnvironment      'ends the TW session too
+        Set cPM = Nothing
+    End If
+    Exit Sub
+
+CleanFail:
+    Debug.Print "Error " & Err.Number & " - " & Err.Description
+    Resume CleanExit
 
 End Sub
 ```
@@ -166,7 +185,7 @@ End Sub
 
 ```vb
 cPM.TW_Turn_OFF
-cPM.StartTimer 5
+cPM.StartTimer cPM_MethodQPC
 
 Range("A1:A50000").Formula = "=ROW()"
 
@@ -182,7 +201,14 @@ cPM.TW_Turn_ON
 
 ## 🖥️ Workbook-less hosts
 
-`Application.Calculation` cannot be read or written when no workbook is open. Both the baseline capture and the apply path guard on `Workbooks.Count`, and the flag is skipped rather than raising. All other flags remain safe.
+`Application.Calculation` cannot be read or written when no workbook is open.
+Both capture and apply paths guard on `Workbooks.Count`.
+
+- in non-strict mode, Calculation is exempted and
+  `TW_CalculationExempted=True` makes that visible;
+- if any active participant requires strict handling, a Calculation request
+  that cannot be honored raises `ERR_TW_CALCULATION_UNAVAILABLE`;
+- no synthetic or lazy baseline is invented if the workbook set later changes.
 
 ---
 

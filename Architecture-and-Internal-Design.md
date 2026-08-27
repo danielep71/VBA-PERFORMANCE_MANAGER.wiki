@@ -6,7 +6,7 @@
 
 [![Layers](https://img.shields.io/badge/Internal_Layers-11-217346?style=flat-square)](#-internal-layers)
 [![Dispatch](https://img.shields.io/badge/Backend_Dispatch-Single_Site-00599C?style=flat-square)](#-single-site-backend-dispatch)
-[![Docs](https://img.shields.io/badge/Comment_Density-76%25-0f766e?style=flat-square)](#-documentation-as-structure)
+[![Errors](https://img.shields.io/badge/Named_Errors-30-0f766e?style=flat-square)](#-error-number-allocation)
 
 </div>
 
@@ -30,8 +30,8 @@
 |---|---|
 | Lifecycle | `Class_Initialize`, `Class_Terminate` |
 | Core timing API | `StartTimer`, `ElapsedSeconds`, `ElapsedTime` |
-| Measurement and statistics | `MeasureProcedure`, `MeasureOverhead_Samples`, `Stats_*` |
-| Session and state inspection | `T1`, `T2`, `ET`, `ActiveMethodID`, `StrictMode` |
+| Measurement and statistics | `MeasureProcedure`, `MeasureBaseline`, `MeasureOverhead_Samples`, `Stats_*` |
+| Session and state inspection | Cached endpoints, active backend, strict/read status, checkpoint and TW diagnostics |
 | Diagnostics | Overhead, QPC frequency, tick interval |
 | Execution control | `Pause`, `ResetEnvironment` |
 | Shared TW control | `TW_Turn_OFF`, `TW_Turn_ON`, and state |
@@ -72,7 +72,9 @@ m_HasActiveSession = True
 m_T1 = NewT1
 ```
 
-A failed QPC read under strict mode leaves the previous session **completely untouched**. There is no half-started state.
+A failed strict read leaves the previous timer/checkpoint session intact and
+publishes the failed attempt through `LastReadStatus`. There is no half-started
+replacement session.
 
 ---
 
@@ -102,7 +104,8 @@ QPC ticks and frequency are stored as `Currency`, which VBA holds as a scaled 64
 m_ET = CDbl((m_qpcEnd - m_qpcStart) / m_qpcFreq)
 ```
 
-Because the tick delta and the frequency carry the **same** scaling, it cancels in the division and the result is exact.
+Because the tick delta and frequency carry the same scale, it cancels in the
+ratio. The final `Double` remains subject to normal floating-point rounding.
 
 > [!NOTE]
 > `QPC_GetFrequencyHz` — used only by the diagnostic properties — multiplies by 10 000 to undo the scaling and report a true frequency. `ElapsedSeconds` deliberately does not use it: there the scaling must remain in place to cancel.
@@ -135,7 +138,10 @@ Restore:     when the last session ends, exactly once
 
 ### Rollback on failure
 
-`PM_TW_BeginSession` captures the original `Err` into locals, restores the dictionary to its exact prior state — re-inserting the old mask, or removing the key if it was absent — reapplies the correct aggregate, and **then** re-raises the original error. The caller always sees the true cause, never a rollback side effect.
+`PM_TW_BeginSession` captures the original `Err` into locals, then performs a
+best-effort rollback: it re-inserts the old mask or removes the newly added key
+and attempts to reapply the prior aggregate. It finally re-raises the captured
+original error, so a rollback-side error does not replace the initiating cause.
 
 ### Instance keys
 
@@ -160,11 +166,12 @@ Storage starts at capacity 1 and **doubles**, keeping the amortised cost of `ReD
 
 | Visibility | Used for |
 |---|---|
-| `Public` | The documented API — 41 members |
-| `Friend` | `UInt32ToDouble`, `Elapsed_Validate`, `RolloverSeconds` — project-visible for testing, invisible outside |
+| `Public` | The documented class API — 44 unique members |
+| `Friend` | Arithmetic helpers and one-shot fault-injection seams used by the in-project regression suite |
 | `Private` | Everything else |
 
-`Friend` is the deliberate middle ground: pure arithmetic that guards real failure modes should be testable without being exposed as API.
+`Friend` is the deliberate middle ground: arithmetic and failure paths can be
+tested without becoming a cross-project consumer API.
 
 ---
 
@@ -172,24 +179,32 @@ Storage starts at capacity 1 and **doubles**, keeping the amortised cost of `ReD
 
 | Range | Group |
 |---|---|
-| `+1000` – `+1013` | Core timing and environment |
+| `+1000` – `+1014` | Core timing and environment |
 | `+1020` – `+1021` | Checkpoint contracts |
-| `+1030` – `+1032` | Statistics and harness |
-| `+2200` – `+2202` | Shared TW sessions |
+| `+1030` – `+1037` | Statistics and harness |
+| `+2200` – `+2203` | Shared TW sessions |
 | `+2600` – `+2601` | Report output |
 
 Gaps between groups are intentional, so a new error can join any group without disturbing the others. All are named constants, so no bare `vbObjectError` offset appears anywhere in the code. They are exposed as the public `cPM_Error` and `cPM_TWError` enums, so callers can trap a specific condition by name rather than by a magic offset.
 
-Timing backends and pause strategies are likewise named — `cPM_TimerMethod` and `cPM_PauseMethod`. The two share the numbers 1–4 and mean entirely different things, so separate types make them non-interchangeable at compile time rather than only in documentation.
+Timing backends and pause strategies are likewise named — `cPM_TimerMethod` and
+`cPM_PauseMethod`. The two share the numbers 1–4 and mean entirely different
+things. The enum names improve IntelliSense and reviewability, while runtime
+normalization remains necessary because VBA accepts compatible numeric values.
 
 ---
 
 ## 📝 Documentation as structure
 
-Roughly **76 %** of the class is comment. Every procedure carries PURPOSE, WHY THIS EXISTS, INPUTS, RETURNS, BEHAVIOR, ERROR POLICY, DEPENDENCIES and NOTES.
+The exported source uses structured procedure headers to record purpose,
+inputs/returns, behavior, error policy, dependencies, limitations, and update
+history where those details are material.
 
 > [!NOTE]
-> Comment density that high carries a real drift risk — comments decay faster than anyone notices. The regression suite mitigates part of this by asserting behaviour the comments describe, and error `Source` strings are kept in sync with their procedure names deliberately.
+> Documentation can drift even when code compiles. The hosted linter checks
+> version stamps, callable wiring, source/error naming, native API call sites,
+> and frozen release history; Excel execution evidence is
+> still a separate control.
 
 ---
 

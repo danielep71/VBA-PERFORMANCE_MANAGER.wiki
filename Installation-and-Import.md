@@ -7,7 +7,7 @@
 [![Files](https://img.shields.io/badge/Files-2_Required-217346?style=flat-square)](#-required-files)
 [![References](https://img.shields.io/badge/References-None-00599C?style=flat-square)](#-requirements)
 [![Import order](https://img.shields.io/badge/Import_Order-Module_First-d97706?style=flat-square)](#-import-order-matters)
-[![Version](https://img.shields.io/badge/Version-1.2.0-4c1d95?style=flat-square)](Version-History)
+[![Version](https://img.shields.io/badge/Release-1.3.0-6f42c1?style=flat-square)](Version-History)
 
 </div>
 
@@ -21,6 +21,10 @@
 | **2** | `cPerformanceManager` | `src/classes/cPerformanceManager.cls` |
 
 Both are required. The class will not compile without the module.
+
+For the full source-first deployment, verification, upgrade, recovery, and
+removal procedure, use the canonical repository guide:
+**[INSTALLATION.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/INSTALLATION.md)**.
 
 ---
 
@@ -69,12 +73,18 @@ Repeat step 8 until the command greys out.
 | Requirement | Detail |
 |---|---|
 | Host | Microsoft Excel on **Windows** |
-| Bitness | 32-bit and 64-bit, via `VBA7` / `Win64` conditional compilation |
+| Bitness | Source contains `VBA7` / `Win64` branches for 32-bit and 64-bit Office |
 | References | **None.** `Scripting.Dictionary` is late-bound through `CreateObject` |
-| Dependencies | **None.** No add-in, installer, DLL, or COM component |
+| External dependencies | **None.** No required add-in, installer, third-party DLL, or COM component |
 
 > [!NOTE]
 > No manual reference to *Microsoft Scripting Runtime* is needed. The shared session store is created by late binding specifically so the component stays reference-free.
+
+> [!IMPORTANT]
+> Source compatibility and execution certification are different claims. The
+> published v1.3.0 evidence is Excel for Microsoft 365 **64-bit** only. It is
+> not real 32-bit execution evidence, and the repository does not currently
+> declare a formal minimum supported Office/VBA version.
 
 ---
 
@@ -89,7 +99,7 @@ Public Sub Verify_Import()
     Set cPM = New cPerformanceManager
 
     Debug.Print "QPC frequency : " & cPM.QPC_FrequencyPerSecond
-    Debug.Print "Backend       : " & cPM.MethodName(5)
+    Debug.Print "Backend       : " & cPM.MethodName(cPM_MethodQPC)
 
     cPM.ResetEnvironment
     Set cPM = Nothing
@@ -97,7 +107,10 @@ Public Sub Verify_Import()
 End Sub
 ```
 
-If this prints a frequency and `QPC`, both files imported correctly.
+If this prints the QPC diagnostic line and `QPC`, both files imported and the
+project resolved the public enum. A reported `(unknown)` frequency means the
+import worked but QPC was unavailable on that host; use the strict/non-strict
+backend policy described in **[Timer Methods](Timer-Methods)**.
 
 ### Full validation
 
@@ -111,13 +124,21 @@ Run_cPerformanceManager_RegressionSuite
 
 ---
 
-## 🔄 Upgrading from 1.1.0
+## 🔄 Upgrading safely
 
-1. Remove the existing `cPerformanceManager` and `M_cPM_TimeWasters` from the project — right-click → **Remove**, and decline the export prompt.
-2. Import the new module, then the new class.
-3. Recompile.
+1. Record the exact release tag or commit SHA you are installing.
+2. Back up the workbook and export any locally modified component files.
+3. Remove the existing `cPerformanceManager` and `M_cPM_TimeWasters` from the
+   target project; decline the export prompt only after preserving local edits.
+4. Import the new module first, then the new class.
+5. Run **Debug → Compile VBAProject**.
+6. Run the smoke checks and, for controlled deployment, the regression suite.
 
-Version 1.2.0 is backwards compatible; existing calling code needs no changes. See the **[upgrade notes](Version-History#%EF%B8%8F-upgrade-notes)** for the one behavioural change worth knowing about.
+Read the version-specific changes before upgrading. In particular, v1.2.0
+stopped `Checkpoint` from overwriting cached `T2`/`ET`, while v1.3.0 changed
+undefined coefficient-of-variation handling and made unqualified measurement
+targets resolve against `ThisWorkbook`. See **[Version History](Version-History)**
+and the canonical **[CHANGELOG.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/CHANGELOG.md)**.
 
 ---
 

@@ -57,6 +57,9 @@ Contract violations always raise, regardless of the setting, because no fallback
 - statistics requested for an empty sample vector
 - a percentile outside 0–100
 - a blank procedure name passed to `MeasureProcedure`
+- a blank baseline procedure name
+- an undefined coefficient of variation or negative CV threshold
+- a timing vector containing negative or non-finite observations
 - a blank instance key in the shared TW manager
 
 > [!IMPORTANT]
@@ -68,7 +71,15 @@ Contract violations always raise, regardless of the setting, because no fallback
 
 `StrictMode` is **per instance**. Two objects can hold different policies simultaneously.
 
-The measurement harness propagates it: `MeasureProcedure` and `MeasureOverhead_Samples` create an isolated worker and mirror the caller's policy onto it, so a strict caller gets a strict measurement.
+The measurement harness propagates it: `MeasureProcedure`, its
+`MeasureBaseline` delegate, and `MeasureOverhead_Samples` create an isolated
+worker and mirror the caller's policy onto it, so a strict caller gets a strict
+measurement.
+
+> [!WARNING]
+> In v1.3.0 a non-strict start fallback can make a returned harness vector mix
+> the requested backend with backend 2. Use strict mode for benchmark evidence
+> until backend-homogeneous vectors are enforced.
 
 ---
 
@@ -82,15 +93,28 @@ The measurement harness propagates it: `MeasureProcedure` and `MeasureOverhead_S
 Reach for non-strict mode only when you genuinely want the documented fallback, for example a diagnostic sweep across all six backends on a machine where QPC may be absent:
 
 ```vb
+Dim M As cPM_TimerMethod
+Dim ElapsedS As Double
+Dim StartStatus As cPM_ReadStatus
+Dim ReadStatus As cPM_ReadStatus
+
 cPM.StrictMode = False
-For M = 1 To 6
-    cPM.StartTimer M               'unavailable backends downgrade rather than stop the sweep
-    cPM.Pause 0.01, 1
-    Debug.Print cPM.MethodName(cPM.ActiveMethodID), cPM.ElapsedSeconds
+For M = cPM_MethodTimer To cPM_MethodNow
+    cPM.StartTimer M               'a defined fallback may keep the sweep running
+    StartStatus = cPM.LastReadStatus
+    cPM.Pause 0.01, cPM_PauseSleep
+    ElapsedS = cPM.ElapsedSeconds
+    ReadStatus = cPM.LastReadStatus
+    Debug.Print "requested=" & M, _
+                "actual=" & cPM.ActiveMethodID, _
+                "start=" & StartStatus, _
+                "read=" & ReadStatus, ElapsedS
 Next M
 ```
 
-Note that `ActiveMethodID` reports what was actually bound — which may not be what you asked for.
+`ActiveMethodID` reports what was actually bound. Capture the status immediately
+after `StartTimer`, because `ElapsedSeconds` resets it to describe the elapsed
+read. This sweep is diagnostic output, not a backend-homogeneous benchmark.
 
 ---
 

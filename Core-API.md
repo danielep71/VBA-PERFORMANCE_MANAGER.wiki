@@ -4,9 +4,9 @@
 
 <div align="center">
 
-[![Members](https://img.shields.io/badge/Public_Members-41-217346?style=flat-square)](#-full-public-surface)
+[![Members](https://img.shields.io/badge/Public_Members-44-217346?style=flat-square)](#-full-public-surface)
 [![Model](https://img.shields.io/badge/Model-Session_Bound-00599C?style=flat-square)](#-the-session-model)
-[![Version](https://img.shields.io/badge/Version-1.2.0-4c1d95?style=flat-square)](Version-History)
+[![Version](https://img.shields.io/badge/Release-1.3.0-6f42c1?style=flat-square)](Version-History)
 
 </div>
 
@@ -27,8 +27,9 @@ identical.
 
 > [!IMPORTANT]
 > `cPM_TimerMethod` and `cPM_PauseMethod` share the numbers 1–4 and mean
-> entirely different things. Separate types make `cPM.Pause 0.5,
-> cPM_MethodTimeGetTime` a **compile error** rather than a silent wrong choice.
+> entirely different things. Their names improve IntelliSense and reviewability,
+> but VBA still accepts compatible numeric values; the enum types do not replace
+> runtime normalization and validation.
 
 ### `cPM_ReadStatus`
 
@@ -41,7 +42,7 @@ A returned zero means nothing on its own. The status is what qualifies it.
 | `cPM_ReadSystemTimeFailed` | `timeGetSystemTime` failed |
 | `cPM_ReadSystemTimeFormatInvalid` | `timeGetSystemTime` returned an unexpected format |
 | `cPM_ReadFallbackToMethod2` | The requested backend was unreadable; backend 2 was bound |
-| `cPM_ReadElapsedInvalid` | The timing source moved backwards; the value was clamped |
+| `cPM_ReadElapsedInvalid` | Elapsed arithmetic was invalid; non-strict mode returned `0` |
 
 `cPM_ReadFallbackToMethod2` is not a failure. The session is valid and the
 measurement usable — it records that the requested backend was coerced, so the
@@ -70,7 +71,10 @@ they share one channel.
 The session stores the active backend, the start timestamp, whether a session is live, and the checkpoint state. That is what makes it impossible to start with one clock and read with another.
 
 > [!NOTE]
-> `StartTimer` is **transactional**. Every timestamp is captured into locals first, and class state is committed only after all fallible operations succeed. A failed QPC read under strict mode leaves the previous session completely untouched.
+> `StartTimer` is **transactional**. Every timestamp is captured into locals
+> first, and timer/checkpoint state is committed only after a valid start exists.
+> A failed strict read preserves the previous session while publishing the new
+> failure through `LastReadStatus` before it raises.
 
 ---
 
@@ -84,14 +88,14 @@ cPM.StartTimer [iMethod], [AlignToNextTick], [RunLabel]
 
 | Argument | Default | Meaning |
 |---|:-:|---|
-| `iMethod` | `5` | Timing backend — see **[Timer Methods](Timer-Methods)** |
+| `iMethod` | `cPM_MethodQPC` (`5`) | Timing backend — see **[Timer Methods](Timer-Methods)** |
 | `AlignToNextTick` | `False` | Wait for the next observable tick before capturing the start |
 | `RunLabel` | `""` | **New in 1.2.0.** Labels the run atomically |
 
 > [!IMPORTANT]
 > **Starting a session clears the run label.** A label set through `SetRunLabel` *before* `StartTimer` is silently discarded.
 >
-> Either pass it here — `cPM.StartTimer 5, False, "Baseline"` — or call `SetRunLabel` **after** `StartTimer`.
+> Either pass it here — `cPM.StartTimer cPM_MethodQPC, False, "Baseline"` — or call `SetRunLabel` **after** `StartTimer`.
 
 ### `ElapsedSeconds`
 
@@ -103,7 +107,8 @@ The canonical numeric surface and the low-overhead primitive. Returns a `Double`
 
 Passing `iMethod` validates it against the session; omitting it (or passing `0`) uses the session's backend.
 
-Caches `T1`, `T2` and `ET` as a side effect.
+Updates the cached end state (`T2` and `ET`) only after a successful read. `T1`
+was established by `StartTimer`.
 
 ### `ElapsedTime`
 
@@ -139,9 +144,9 @@ The presentation companion. Two modes:
 
 | Member | Signature |
 |---|---|
-| `StartTimer` | `(Optional iMethod As Integer = 5, Optional AlignToNextTick As Boolean = False, Optional RunLabel As String)` |
-| `ElapsedSeconds` | `(Optional iMethod As Integer = 0) As Double` |
-| `ElapsedTime` | `(Optional iMethod As Integer = 0, Optional ElapsedSecondsIn) As String` |
+| `StartTimer` | `(Optional iMethod As cPM_TimerMethod = cPM_MethodQPC, Optional AlignToNextTick As Boolean = False, Optional RunLabel As String)` |
+| `ElapsedSeconds` | `(Optional iMethod As cPM_TimerMethod = cPM_MethodSession) As Double` |
+| `ElapsedTime` | `(Optional iMethod As cPM_TimerMethod = cPM_MethodSession, Optional ElapsedSecondsIn) As String` |
 
 </details>
 
@@ -162,6 +167,13 @@ The presentation companion. Two modes:
 | `Stats_Text(S, [Caption])` | `String` |
 
 Full detail: **[Statistics and Measurement](Statistics-and-Measurement)**.
+
+> [!NOTE]
+> Only `MeasureProcedure` exposes `FailedReadsOut` and
+> `LastFailureStatusOut`. In v1.3.0, `MeasureBaseline` and
+> `MeasureOverhead_Samples` return vectors without equivalent worker-failure
+> metadata; use strict mode for benchmark evidence and see
+> **[Known Limitations](Known-Limitations)**.
 
 </details>
 
@@ -194,7 +206,7 @@ Full detail: **[Checkpoint and Reporting](Checkpoint-and-Reporting)**.
 | `T1` | `Double` (get) | Raw start timestamp |
 | `T2` | `Double` (get) | Raw end timestamp |
 | `ET` | `Double` (get) | Last computed elapsed seconds |
-| `ActiveMethodID` | `Integer` (get) | Backend bound to the session |
+| `ActiveMethodID` | `cPM_TimerMethod` (get) | Backend bound to the session |
 | `HasActiveSession` | `Boolean` (get) | Whether a session is live |
 | `MethodName(Idx)` | `String` (get) | Readable backend label; `""` outside 1–6 |
 | `StrictMode` | `Boolean` (**get/let**) | Error policy |
@@ -227,12 +239,13 @@ Full detail: **[Diagnostics and Benchmark Helpers](Diagnostics-and-Benchmark-Hel
 
 | Member | Signature |
 |---|---|
-| `Pause` | `(dSeconds As Double, Optional iMethod As Integer = 1)` |
+| `Pause` | `(dSeconds As Double, Optional iMethod As cPM_PauseMethod = cPM_PauseSleep)` |
 | `ResetEnvironment` | `()` |
 | `TW_Turn_OFF` | `(Optional Except As TW_Enum = TW_Enum.None)` |
 | `TW_Turn_ON` | `()` |
 | `TW_IsActive` | `As Boolean` |
 | `TW_ActiveSessionCount` | `As Long` |
+| `TW_CalculationExempted` | `As Boolean` |
 
 Full detail: **[Execution Control and Environment](Execution-Control-and-Environment)** · **[Time-Waster Suppression](Time-Waster-Suppression)**.
 
@@ -248,7 +261,7 @@ Full detail: **[Execution Control and Environment](Execution-Control-and-Environ
 > It previously measured through `Me.ElapsedSeconds`, which cached its result and silently replaced any explicit measurement you were still holding. It now uses a non-mutating reader.
 
 ```vb
-cPM.StartTimer 5
+cPM.StartTimer cPM_MethodQPC
     '... work ...
 ExplicitET = cPM.ElapsedSeconds     'cached in ET
 
@@ -275,7 +288,7 @@ Public Sub Example_CoreAPI_SafePattern()
     On Error GoTo CleanFail
 
     Set cPM = New cPerformanceManager
-    cPM.StartTimer 5, False, "Recalculation"
+    cPM.StartTimer cPM_MethodQPC, False, "Recalculation"
 
     Worksheets(1).UsedRange.Calculate
 

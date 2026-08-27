@@ -41,7 +41,7 @@ Checkpoint state belongs to the **current timing session**:
 ## 🏷️ Run labels
 
 ```vb
-cPM.StartTimer 5, False, "ImportWorkflow"     'preferred — atomic
+cPM.StartTimer cPM_MethodQPC, False, "ImportWorkflow"     'preferred — atomic
 ```
 
 > [!WARNING]
@@ -49,7 +49,7 @@ cPM.StartTimer 5, False, "ImportWorkflow"     'preferred — atomic
 >
 > Either pass it to `StartTimer`, or call `SetRunLabel` **after** starting:
 > ```vb
-> cPM.StartTimer 5
+> cPM.StartTimer cPM_MethodQPC
 > cPM.SetRunLabel "ImportWorkflow"    'works
 > ```
 
@@ -99,7 +99,7 @@ A 1-based 2-D `Variant` array with a header row.
 | 2 | `Seq` | `Long` |
 | 3 | `Checkpoint` | `String` |
 | 4 | `Note` | `String` |
-| 5 | `MethodID` | `Integer` |
+| 5 | `MethodID` | `cPM_TimerMethod` value (stored numerically in the `Variant` array) |
 | 6 | `MethodName` | `String` |
 | 7 | `DeltaSeconds` | `Double` |
 | 8 | `CumulativeSeconds` | `Double` |
@@ -138,9 +138,10 @@ Seq | Checkpoint    | DeltaSeconds | CumulativeSeconds | MethodName | Note
   3 | Recalculate   |  1.918224100 |       2.894108700 | QPC        | Full workbook calculation pass
 ```
 
-Column widths are sized from the data, so nothing is truncated however long a
-checkpoint name happens to be, and the numeric columns are right-aligned so the
-decimals line up.
+Column widths are sized from the captured data and the numeric columns are
+right-aligned so the decimals line up. Very long labels can still produce an
+impractically wide developer report; use `ReportAsArray` when layout or downstream
+parsing matters.
 
 With no checkpoints:
 
@@ -157,7 +158,11 @@ Developer-facing. Use `ReportAsArray` for anything machine-readable.
 Storage starts at a capacity of one and **doubles**, so the amortised cost of `ReDim Preserve` stays low across long runs.
 
 > [!TIP]
-> Thousands of checkpoints are fine. The regression suite captures **1 000** in a single session and verifies every exported row for sequence, label, and monotonic cumulative time across roughly ten growth boundaries.
+> The storage design is intended to grow without reallocating on every row. The
+> regression suite captures **1 000** checkpoints in one session and verifies
+> every exported row for sequence, label, and monotonic cumulative time across
+> roughly ten growth boundaries. Treat larger runs as host- and memory-dependent,
+> and prefer exporting data over building an unreadable text report.
 
 That said, the useful limit is readability, not capacity. A report with 500 rows is data, not insight — name phases at a granularity you would actually act on.
 
@@ -176,7 +181,7 @@ Public Sub Example_Checkpoints()
     On Error GoTo CleanFail
     Set cPM = New cPerformanceManager
 
-    cPM.StartTimer 5, False, "ImportWorkflow"
+    cPM.StartTimer cPM_MethodQPC, False, "ImportWorkflow"
 
     Range("A1:A10000").Value = 1
     cPM.Checkpoint "LoadValues"

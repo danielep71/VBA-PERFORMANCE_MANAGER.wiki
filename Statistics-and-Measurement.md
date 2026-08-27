@@ -1,6 +1,6 @@
 # 📊 Statistics and Measurement
 
-> **Introduced in v1.2.0.** The harness returns every sample so you can inspect the distribution, not just a summary of it.
+> **Introduced in v1.2.0.** The harness returns every retained successful sample so you can inspect the distribution, not just a summary of it.
 
 
 <div align="center">
@@ -18,14 +18,19 @@
 
 One timing sample tells you what happened once. It cannot tell you whether that number is stable, whether the machine was busy, or whether you would get the same answer again.
 
-Timing distributions are **right-skewed with fat tails**. Work has a floor — the time it genuinely takes — but no ceiling, because the OS can interrupt at any moment. That shape has a practical consequence:
+VBA timing samples are commonly right-skewed because scheduling, calculation,
+events, and host activity add one-sided delays. The exact distribution is
+workload- and environment-specific.
 
 > [!IMPORTANT]
-> **The arithmetic mean is the worst summary statistic for timing work.**
+> **Do not report the arithmetic mean by itself.**
 >
-> A single scheduler preemption during a run inflates the mean materially while barely moving the median. A mean on its own cannot distinguish a clean measurement from a contaminated one.
+> A delayed sample can move the mean materially while moving the median less. A
+> mean without the sample count and spread cannot show whether the run was
+> stable.
 
-Report the **median** and the **minimum**. Use the mean only alongside a spread figure.
+Report the **median** and the fastest observed run. Use the mean only alongside
+sample count and spread, and keep the underlying vector.
 
 ---
 
@@ -38,10 +43,14 @@ Function MeasureProcedure( _
     ByVal ProcedureName As String, _
     Optional ByVal Iterations As Long = 30, _
     Optional ByVal WarmupIterations As Long = 3, _
-    Optional ByVal iMethod As Integer = 5) As Double()
+    Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC, _
+    Optional ByRef FailedReadsOut As Long, _
+    Optional ByRef LastFailureStatusOut As cPM_ReadStatus) As Double()
 ```
 
-Runs a named procedure repeatedly and returns the **full per-run elapsed vector**.
+Runs a named procedure repeatedly and returns every **successful measured**
+elapsed value. In non-strict mode the vector can be shorter than the requested
+iteration count because failed reads are excluded.
 
 ```vb
 Dim cPM As cPerformanceManager
@@ -53,7 +62,8 @@ S = cPM.MeasureProcedure("RebuildPivotCache", 30, 3)
 Debug.Print cPM.Stats_Text(S, "Pivot rebuild")
 ```
 
-Warm-up iterations run first and are discarded, so cold code paths and caches do not contaminate the measured runs.
+Warm-up iterations run first and are discarded. They reduce common first-run
+effects; they do not guarantee identical cache, calculation, or workbook state.
 
 > [!CAUTION]
 > **`MeasureProcedure` executes the name it is given.** Passing a name that came
@@ -68,14 +78,27 @@ Warm-up iterations run first and are discarded, so cold code paths and caches do
 > Pass literals, or names your own code controls.
 
 > [!WARNING]
-> **`Application.Run` reaches only Public procedures in standard modules.**
+> **The harness contract is a `Public Sub` in a standard module.**
 >
-> It cannot call class methods, `Private` procedures, or anything in a module declared `Option Private Module`. The target must be a plain `Public Sub`.
+> `MeasureProcedure` supplies only the macro name and expects no return value or
+> arguments. Class methods, `Private` procedures, and procedures hidden by
+> `Option Private Module` are outside this supported target shape.
 
 > [!NOTE]
 > `Application.Run` adds a dispatch cost to every sample. Measure it on your own machine rather than assuming a figure. The harness suits work measured in **milliseconds or longer**.
 >
 > `MeasureOverhead_Samples` measures the backend timing cycle only and does **not** dispatch through `Application.Run`, so it is not a matched baseline for `MeasureProcedure`. Use **`MeasureBaseline`** instead — see below.
+
+Microsoft's host API reference is **[Application.Run](https://learn.microsoft.com/en-us/office/vba/api/excel.application.run)**;
+the narrower no-argument `Public Sub` target shape documented here is this
+component's harness contract.
+
+> [!WARNING]
+> Unqualified names are quoted and qualified with `ThisWorkbook`. v1.3.0 does
+> not escape apostrophes in the workbook filename; until
+> [#25](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/25) is
+> fixed, pass an explicitly escaped trusted target such as
+> `'O''Brien.xlsm'!MyWorkload`.
 
 Measurement runs on an **isolated worker instance**, so your own session, checkpoints, and run label are never disturbed.
 
@@ -87,7 +110,7 @@ Dim S() As Double, Failed As Long, Status As cPM_ReadStatus
 S = cPM.MeasureProcedure("MyWorkload", 30, 3, cPM_MethodQPC, Failed, Status)
 
 If Failed > 0 Then
-    Debug.Print Failed & " read(s) failed - the samples are not trustworthy."
+    Debug.Print Failed & " read(s) failed - inspect status before use."
 End If
 ```
 
@@ -102,6 +125,13 @@ End If
 > | `FailedReadsOut` | Counts every failed read, warm-up included, so it can exceed the shortfall |
 > | No measured read succeeded | Raises `ERR_CPM_MEASURE_NO_VALID_SAMPLES` |
 
+> [!WARNING]
+> With `StrictMode=False`, a start read may fall back to backend 2 during one
+> iteration while other samples use the requested backend. v1.3.0 therefore
+> does not guarantee a backend-homogeneous vector in that mode
+> ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23)).
+> Keep strict mode on for benchmark evidence.
+
 ---
 
 ### `MeasureBaseline`
@@ -115,7 +145,7 @@ Function MeasureBaseline( _
 ```
 
 Runs an empty procedure through the **same dispatch path** as a real workload,
-so its median is a baseline that can legitimately be subtracted.
+so its median is a dispatch-matched baseline estimate designed for subtraction.
 
 ```vb
 Dim Work() As Double, Base() As Double
@@ -129,6 +159,10 @@ Debug.Print "Net: " & (cPM.Stats_Median(Work) - cPM.Stats_Median(Base))
 Subtract **medians**, not means. Both vectors are right-skewed, and subtracting
 two means compounds the contamination in each.
 
+For work close to the observed floor, the difference can be zero or negative
+because two independently sampled distributions are being summarized and
+subtracted. Treat that as "not resolved above baseline," not negative runtime.
+
 > [!NOTE]
 > You supply the empty procedure. `Application.Run` cannot reach anything in a
 > module declared `Option Private Module`, which the companion TW module uses to
@@ -141,6 +175,12 @@ two means compounds the contamination in each.
 > End Sub
 > ```
 
+> [!CAUTION]
+> `MeasureBaseline` delegates to `MeasureProcedure` but does not expose its
+> `FailedReadsOut` or `LastFailureStatusOut` values in v1.3.0
+> ([#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27)).
+> Use strict mode and do not infer "no failures" from the missing metadata.
+
 ---
 
 ### `MeasureOverhead_Samples`
@@ -149,7 +189,7 @@ two means compounds the contamination in each.
 Function MeasureOverhead_Samples( _
     Optional ByVal Iterations As Long = 1000, _
     Optional ByVal WarmupIterations As Long = 10, _
-    Optional ByVal iMethod As Integer = 5) As Double()
+    Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC) As Double()
 ```
 
 Measures the cost of the timing machinery itself — a near-empty `StartTimer` / `ElapsedSeconds` cycle.
@@ -158,11 +198,17 @@ Measures the cost of the timing machinery itself — a near-empty `StartTimer` /
 Dim Overhead() As Double
 Overhead = cPM.MeasureOverhead_Samples(1000, 10)
 
-Debug.Print "Resolution floor: " & Format$(cPM.Stats_Min(Overhead), "0.000000000") & " s"
+Debug.Print "Observed empty-cycle floor: " & _
+            Format$(cPM.Stats_Min(Overhead), "0.000000000") & " s"
 ```
 
 > [!TIP]
-> **The minimum of this vector is your observed empty-cycle floor**, not the clock's resolution. It contains the start read, the end read, class dispatch and loop overhead. Run this once per machine before benchmarking anything small, and read `QPC_Get_SystemTickInterval` for the clock's own granularity.
+> **The minimum of this vector is your observed empty-cycle floor**, not the clock's resolution. It contains the start read, the end read, class dispatch and loop overhead. Run this on each target environment before benchmarking anything small. `QPC_Get_SystemTickInterval` is only the reciprocal of the reported QPC frequency; it is not proof of effective VBA measurement resolution.
+
+> [!CAUTION]
+> `MeasureOverhead_Samples` does not expose worker-failure metadata in v1.3.0
+> ([#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)).
+> Use strict mode for evidence-bearing runs.
 
 ---
 
@@ -184,12 +230,12 @@ simply has to remain a set of elapsed times.
 | Member | Returns |
 |---|---|
 | `Stats_Median(S)` | Median. The headline statistic |
-| `Stats_Min(S)` | Smallest observed value — the run least disturbed by scheduling |
+| `Stats_Min(S)` | Smallest observed value; useful as an empirical floor, but sensitive to timer quantization and noise |
 | `Stats_Max(S)` | Largest observed value |
 | `Stats_Percentile(S, P)` | Nearest-rank percentile, `P` in 0–100 |
 | `Stats_Mean(S)` | Arithmetic mean |
 | `Stats_StdDev(S)` | Sample standard deviation, N−1 divisor |
-| `Stats_CoefficientOfVariation(S)` | StdDev ÷ mean. Dimensionless, comparable across benchmarks |
+| `Stats_CoefficientOfVariation(S)` | StdDev ÷ positive mean; dimensionless relative spread, interpreted in workload context |
 | `Stats_IsContaminated(S, [Threshold])` | `True` when CV exceeds 0.25 |
 | `Stats_Count(S)` | Element count. Returns 0 for an uninitialised array |
 | `Stats_Text(S, [Caption])` | Formatted multiline summary |
@@ -223,9 +269,9 @@ CoeffOfVariation  : 0.0903
 
 | CV | Interpretation |
 |---|---|
-| **< 0.05** | Clean run. Trust the median. |
-| **0.05 – 0.25** | Normal for real workloads. Compare medians, not means. |
-| **> 0.25** | Contaminated. Close background work and re-run. |
+| **< 0.05** | Low relative dispersion under the built-in heuristic |
+| **0.05 – 0.25** | Moderate relative dispersion; compare with context and repeated runs |
+| **> 0.25** | Flagged by the default heuristic; investigate and re-run |
 
 When CV exceeds the threshold, `Stats_Text` appends:
 
@@ -238,10 +284,11 @@ WARNING           : high variance; re-run on a quieter machine.
 
 ### P95 against the median
 
-The gap between them is the clearest signal of interference:
+The gap is a useful tail diagnostic, not proof of a particular cause:
 
-- **P95 close to the median** — the run was stable.
-- **P95 several multiples higher** — something interrupted you. The median is probably still usable; the mean is not.
+- **P95 close to the median** — limited upper-tail spread in this sample.
+- **P95 several multiples higher** — a heavy upper tail worth investigating;
+  inspect the workload and environment before using any summary.
 
 ---
 
@@ -249,6 +296,7 @@ The gap between them is the clearest signal of interference:
 
 ```vb
 Dim A() As Double, B() As Double
+Dim MedianA As Double, MedianB As Double
 
 A = cPM.MeasureProcedure("Approach_LoopCells", 20, 3)
 B = cPM.MeasureProcedure("Approach_ArrayBulk", 20, 3)
@@ -256,14 +304,21 @@ B = cPM.MeasureProcedure("Approach_ArrayBulk", 20, 3)
 Debug.Print cPM.Stats_Text(A, "Loop over cells")
 Debug.Print cPM.Stats_Text(B, "Bulk array")
 
-Debug.Print "Median speedup: " & _
-            Format$(cPM.Stats_Median(A) / cPM.Stats_Median(B), "0.00") & "x"
+MedianA = cPM.Stats_Median(A)
+MedianB = cPM.Stats_Median(B)
+If MedianB > 0# Then
+    Debug.Print "Median speedup: " & Format$(MedianA / MedianB, "0.00") & "x"
+Else
+    Debug.Print "Median speedup unresolved: comparison median is zero."
+End If
 ```
 
 > [!IMPORTANT]
-> Compare **medians**, and check both runs for contamination first. A speedup computed from two contaminated means is not evidence of anything.
+> Compare **medians**, report both distributions, and check both runs with the
+> same heuristic and environment controls.
 
-If either vector is flagged, re-run both before drawing a conclusion — comparing a clean run against a noisy one is worse than comparing two noisy ones.
+If either vector is flagged, re-run both before drawing a conclusion. A CV flag
+is a reason to investigate, not a statistical acceptance/rejection test.
 
 ---
 
@@ -297,6 +352,11 @@ End If
 | Statistics requested for an empty or uninitialised vector | `ERR_CPM_STATS_NO_SAMPLES` |
 | Percentile outside 0–100 | `ERR_CPM_STATS_BAD_PERCENTILE` |
 | Blank procedure name passed to `MeasureProcedure` | `ERR_CPM_MEASURE_BLANK_PROC` |
+| Coefficient of variation undefined because mean is not positive | `ERR_CPM_STATS_UNDEFINED_CV` |
+| Negative contamination threshold | `ERR_CPM_STATS_BAD_CV_THRESHOLD` |
+| Blank baseline procedure name | `ERR_CPM_MEASURE_NO_BASELINE` |
+| No valid measured endpoint read | `ERR_CPM_MEASURE_NO_VALID_SAMPLES` |
+| Negative or non-finite observation | `ERR_CPM_STATS_OUT_OF_DOMAIN` |
 
 Any error raised by the measured procedure itself propagates to the caller after the worker instance has been cleaned up.
 
@@ -312,7 +372,8 @@ They are retained for continuity. For new work prefer:
 Debug.Print cPM.Stats_Text(cPM.MeasureOverhead_Samples(1000, 10))
 ```
 
-which reports the same measurement with median, minimum, spread, and a contamination signal.
+which reports the same class of near-empty timing cycle with the full retained
+distribution and a dispersion heuristic.
 
 ---
 

@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[![Version](https://img.shields.io/badge/Version-1.2.0-4c1d95?style=flat-square)](Version-History)
+[![Version](https://img.shields.io/badge/Version-1.3.0-4c1d95?style=flat-square)](Version-History)
 [![Files](https://img.shields.io/badge/Files-2_Required-217346?style=flat-square)](Installation-and-Import)
 [![Backend](https://img.shields.io/badge/Use-Method_5-c2185b?style=flat-square)](Timer-Methods)
 
@@ -44,7 +44,10 @@ No. `Scripting.Dictionary` is late-bound through `CreateObject` specifically so 
 
 <br>
 
-**Method 5 — `QueryPerformanceCounter`.** It is the default, the only sub-microsecond backend, and the path the class optimises. Use another only when you have a specific reason.
+**`cPM_MethodQPC` (method 5) — `QueryPerformanceCounter`.** It is the default
+and recommended high-resolution monotonic backend. Effective measurement
+resolution still includes the counter, VBA/Excel call path, and host conditions;
+the formatted nanosecond field is not a nanosecond-accuracy guarantee.
 
 </details>
 
@@ -91,9 +94,13 @@ Debug.Print cPM.Stats_Text(S)
 
 <br>
 
-**No.** Report the **median** and the **minimum**.
+Do not report it alone. Use the **median** as the headline, retain the minimum as
+the fastest observed run, and include sample count and spread (for example P95,
+standard deviation, and CV).
 
-Timing distributions are right-skewed — one scheduler interruption inflates the mean while barely moving the median. The mean is the worst summary statistic for timing work. See **[Statistics and Measurement](Statistics-and-Measurement)**.
+Timing samples are commonly right-skewed, so delayed runs can move the mean
+materially. The minimum is not proof of a workload's intrinsic cost, and CV is a
+quality heuristic rather than a certification. See **[Statistics and Measurement](Statistics-and-Measurement)**.
 
 </details>
 
@@ -102,7 +109,9 @@ Timing distributions are right-skewed — one scheduler interruption inflates th
 
 <br>
 
-It calls through `Application.Run`, which reaches only Public procedures in standard modules — not class methods, not `Private`, not anything in an `Option Private Module` module.
+That is the harness contract: its target must be a `Public Sub` in a standard
+module, accessible to `Application.Run`. Class methods, `Private` procedures,
+and procedures hidden by `Option Private Module` are unsupported targets.
 
 </details>
 
@@ -156,7 +165,10 @@ cPM.TW_Turn_ON
 
 <br>
 
-Neither — the effective state is the **union** of every active instance's request, and the original baseline is restored only when the **last** session ends. Overlapping instances cannot corrupt each other.
+Neither — under the documented lifecycle, the effective state is the **union**
+of every active instance's request, and the captured baseline is restored only
+when the **last** session ends. A hard VBA reset can erase that shared ownership
+state, so explicit cleanup remains part of the contract.
 
 </details>
 
@@ -165,11 +177,16 @@ Neither — the effective state is the **union** of every active instance's requ
 
 <br>
 
+A hard `End` clears globals without running `Class_Terminate`. If the shared
+baseline and sessions still exist, end them deliberately:
+
 ```vb
 PM_TW_EndAllSessions
 ```
 
-A hard `End` clears globals without running `Class_Terminate`, which can leave Excel suppressed with no session to end. This is the documented recovery.
+If the reset erased that baseline—or you cannot establish what the original
+Application settings were—save work and restart Excel. Do not guess the state
+that should be restored.
 
 </details>
 
@@ -194,7 +211,7 @@ Named sub-measurements inside one session. Each records delta seconds since the 
 You set it **before** `StartTimer`, which clears it.
 
 ```vb
-cPM.StartTimer 5, False, "My run"     'preferred
+cPM.StartTimer cPM_MethodQPC, False, "My run"     'preferred
 cPM.SetRunLabel "My run"              'also fine — after StartTimer
 ```
 
@@ -212,6 +229,18 @@ That is the 1.2.0 fix. `Checkpoint` no longer overwrites the cached `T2` and `ET
 ---
 
 ## 🛡️ Errors and cleanup
+
+<details>
+<summary><strong>Why did the harness fail but <code>LastReadStatus</code> did not change?</strong></summary>
+
+<br>
+
+The harness times on an isolated worker. The caller's `LastReadStatus` describes
+the caller's own latest read, not that worker. `MeasureProcedure` exposes worker
+evidence through `FailedReadsOut` and `LastFailureStatusOut`. In v1.3.0,
+`MeasureBaseline` and `MeasureOverhead_Samples` do not expose equivalent outputs.
+
+</details>
 
 <details>
 <summary><strong>When do I need <code>ResetEnvironment</code>?</strong></summary>
@@ -245,11 +274,15 @@ No. It is a utility for demos, tests and simple waits. Sub-millisecond waits are
 ## 🔄 Versions
 
 <details>
-<summary><strong>Is 1.2.0 backwards compatible?</strong></summary>
+<summary><strong>What changes matter when upgrading to 1.3.0?</strong></summary>
 
 <br>
 
-Yes. Existing code works unchanged. Two things to know: the module must now be imported first, and `Checkpoint` no longer updates `T2` / `ET`. See the **[upgrade notes](Version-History)**.
+Import the companion module before the class, keep strict mode enabled for
+benchmark evidence, and treat the new read-status and measurement-failure
+outputs as part of the result. Earlier 1.2.0 behavior changes still apply:
+`Checkpoint` no longer updates `T2` / `ET`. Review the
+**[upgrade notes](Installation-and-Import#-upgrading-safely)**.
 
 </details>
 

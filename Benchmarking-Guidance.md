@@ -22,24 +22,28 @@ S = cPM.MeasureProcedure("MyWorkload", 30, 3)
 Debug.Print cPM.Stats_Text(S)
 ```
 
-The harness does the repetition, the warm-up, and the isolation for you, and hands back **every sample**. See **[Statistics and Measurement](Statistics-and-Measurement)**.
+The harness does the repetition, warm-up, and isolation and hands back every
+retained successful sample. In non-strict mode, failed reads are excluded and
+must be accounted for separately. See **[Statistics and Measurement](Statistics-and-Measurement)**.
 
 ---
 
-## 🥈 2. Report the median and the minimum
+## 🥈 2. Report a distribution, not one average
 
 > [!IMPORTANT]
-> Timing distributions are **right-skewed with fat tails**. Work has a floor but no ceiling, because the OS can interrupt at any moment.
+> Timing samples are commonly right-skewed because scheduling, calculation, and
+> workbook state can add delay to individual runs.
 >
-> One preemption inflates the mean while barely moving the median. **The mean is the worst summary statistic for timing work.**
+> A delayed run can move the mean materially. Use the median as a robust headline,
+> but retain the full vector and report spread so the summary remains auditable.
 
 | Statistic | What it tells you |
 |---|---|
 | **Median** | The typical case. Your headline number |
-| **Minimum** | The run least disturbed by scheduling — closest to true cost |
+| **Minimum** | The fastest observed run; useful as a lower-bound observation, not proof of intrinsic cost |
 | **P95** | The tail. Compare against the median to see interference |
-| **CV** | Whether the result is trustworthy at all |
-| Mean | Report alongside spread, never alone |
+| **CV** | Relative spread when the mean is positive; a heuristic, not a pass/fail proof |
+| Mean | Sensitive to delayed runs; report only with sample count and spread |
 
 ---
 
@@ -47,15 +51,18 @@ The harness does the repetition, the warm-up, and the isolation for you, and han
 
 ```vb
 If cPM.Stats_IsContaminated(S) Then
-    Debug.Print "Re-run: variance too high to conclude anything."
+    Debug.Print "High relative spread: inspect the run and repeat."
 End If
 ```
 
-| CV | Verdict |
+| CV | Default interpretation used by the helper |
 |---|---|
-| < 0.05 | Clean. Trust the median |
-| 0.05 – 0.25 | Normal for real workloads |
-| > 0.25 | Contaminated. Close background work and re-run |
+| < 0.05 | Low relative spread |
+| 0.05 – 0.25 | Moderate relative spread |
+| > 0.25 | Flagged by `Stats_IsContaminated`; inspect conditions and repeat |
+
+These thresholds are project heuristics. Workload size, sample count, and the
+decision being made still determine whether the evidence is sufficient.
 
 ---
 
@@ -94,7 +101,7 @@ S = cPM.MeasureProcedure("MyWorkload", 30, 3)    'discards 3, measures 30
 Debug.Print cPM.Stats_Min(cPM.MeasureOverhead_Samples(1000, 10))
 ```
 
-If your workload runs in less time than that, you are measuring the instrument. Either loop the work inside the measured procedure until it is comfortably above the floor, or accept that the number is noise.
+If your workload is at the same scale, instrument cost can dominate the result. Loop the work inside the measured procedure until it is comfortably above the floor, or report that the difference is unresolved at this measurement scale.
 
 > [!NOTE]
 > `MeasureProcedure` calls through `Application.Run`, which adds a dispatch cost to every sample. Measure it on your own machine rather than assuming a figure. The harness suits work measured in **milliseconds or longer**.
@@ -102,8 +109,15 @@ If your workload runs in less time than that, you are measuring the instrument. 
 > Note that `MeasureOverhead_Samples` does **not** dispatch through `Application.Run`, so it is not a matched baseline. Use **`MeasureBaseline`** for that, and subtract medians:
 >
 > ```vb
-> Net = cPM.Stats_Median(Work) - cPM.Stats_Median(cPM.MeasureBaseline("cPM_BaselineEmpty"))
+> Net = cPM.Stats_Median(Work) - _
+>       cPM.Stats_Median(cPM.MeasureBaseline("cPM_BaselineEmpty"))
 > ```
+>
+> Baseline subtraction is an estimate, not a guarantee of an intrinsic cost.
+> Near the floor it can be zero or negative; report that as unresolved rather
+> than clamping it into a positive result. `MeasureBaseline` also lacks the
+> worker-failure metadata outputs available on `MeasureProcedure`
+> ([issue #27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27)).
 
 ---
 
@@ -111,19 +125,25 @@ If your workload runs in less time than that, you are measuring the instrument. 
 
 ```vb
 Dim A() As Double, B() As Double
+Dim MedianA As Double, MedianB As Double
 
 A = cPM.MeasureProcedure("Approach_LoopCells", 20, 3)
 B = cPM.MeasureProcedure("Approach_ArrayBulk", 20, 3)
 
 Debug.Print cPM.Stats_Text(A, "Loop over cells")
 Debug.Print cPM.Stats_Text(B, "Bulk array")
-Debug.Print "Median speedup: " & _
-            Format$(cPM.Stats_Median(A) / cPM.Stats_Median(B), "0.00") & "x"
+MedianA = cPM.Stats_Median(A)
+MedianB = cPM.Stats_Median(B)
+If MedianB > 0# Then
+    Debug.Print "Median speedup: " & Format$(MedianA / MedianB, "0.00") & "x"
+Else
+    Debug.Print "Median speedup unresolved: comparison median is zero."
+End If
 ```
 
 Rules:
 
-1. **Same machine, same session, back to back.** Not yesterday's number against today's.
+1. **Same machine and controlled Excel process, back to back.** Not yesterday's number against today's.
 2. **Reset state between runs.** Clear what the previous run wrote.
 3. **Compare medians.**
 4. **Check both for contamination.** Comparing a clean run against a noisy one is worse than comparing two noisy ones.
@@ -159,17 +179,24 @@ Public Sub Benchmark_RecommendedPattern()
 
     Dim cPM As cPerformanceManager
     Dim S() As Double
+    Dim FailedReads As Long
+    Dim LastFailure As cPM_ReadStatus
 
     On Error GoTo CleanFail
     Set cPM = New cPerformanceManager
 
-    S = cPM.MeasureProcedure("Workload_WriteRange", 20, 3)
+    cPM.StrictMode = True
+    S = cPM.MeasureProcedure("Workload_WriteRange", 20, 3, _
+                             cPM_MethodQPC, FailedReads, LastFailure)
 
     Debug.Print cPM.Stats_Text(S, "Write 10k cells")
 
     If cPM.Stats_IsContaminated(S) Then
-        Debug.Print ">>> Result not trustworthy. Re-run on a quieter machine."
+        Debug.Print ">>> High relative spread. Inspect conditions and repeat."
     End If
+
+    Debug.Print "Failed reads: " & FailedReads & _
+                "; last status: " & LastFailure
 
 CleanExit:
     If Not cPM Is Nothing Then
@@ -199,12 +226,14 @@ End Sub
 
 - [ ] Repeated runs, not one
 - [ ] Warm-up iterations discarded
-- [ ] Median and minimum reported, mean only with spread
+- [ ] Full sample vector retained; median, minimum, P95, mean, and spread reported together
 - [ ] Contamination checked
 - [ ] Workload comfortably above the observed empty-cycle floor
 - [ ] Suppression decision made deliberately and stated
 - [ ] State reset between runs
 - [ ] Comparisons made back to back on the same machine
+- [ ] Exact source version or commit, Excel version/bitness, backend, and strict-mode policy recorded
+- [ ] Failed-read count and last status recorded when the selected API exposes them
 
 ---
 

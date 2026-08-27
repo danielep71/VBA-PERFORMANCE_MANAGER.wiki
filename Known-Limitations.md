@@ -1,6 +1,6 @@
 # ⚠️ Known Limitations
 
-> **Documented boundaries. Everything here is a deliberate trade-off, not an oversight.**
+> **Documented boundaries, certification limits, and open correctness gaps in the current release.**
 
 <div align="center">
 
@@ -68,8 +68,8 @@ workbook lifecycle events.
 
 ## 🧪 32-bit Office is not execution-certified
 
-The component compiles and runs on both bitnesses through `VBA7` / `Win64`
-conditional compilation, but a test run certifies only the bitness it ran on.
+The source contains both bitness paths through `VBA7` / `Win64` conditional
+compilation, but a test run certifies only the bitness it ran on.
 
 The arithmetic is shared. The signed-to-unsigned reinterpretation that the
 32-bit tick-count path needs is `UInt32ToDouble`, verified at all four boundary
@@ -83,14 +83,15 @@ for backend 2.
 > arithmetic, not execution-certified**, until a release states otherwise in its
 > provenance block.
 
-The pre-VBA7 branch targets Office 2007 and earlier and is retained for
-completeness rather than because any supported host reaches it.
+The pre-VBA7 branch corresponds to Office 2007-era VBA. It remains in source,
+but the project does not currently declare that environment as a formally
+supported or execution-certified host.
 
 ---
 
 ## 🎚️ Backends are not equally suitable
 
-All six are supported; only one is a benchmark path.
+All six are implemented; only one is the default benchmark path.
 
 | Backend | Suitable for benchmarking |
 |---|---|
@@ -117,7 +118,8 @@ Even with a good timing class, tiny workloads are difficult to measure because t
 > ```vb
 > Debug.Print cPM.Stats_Min(cPM.MeasureOverhead_Samples(1000, 10))
 > ```
-> If the workload runs faster than that, loop it inside the measured procedure until it is comfortably above.
+> If the workload is comparable to that observed floor, loop it inside the
+> measured procedure until the aggregate is comfortably above it.
 
 ---
 
@@ -129,12 +131,21 @@ Consequences:
 
 - suits work measured in **milliseconds or longer**
 - the target must be a **`Public Sub` in a standard module** — not a class method, not `Private`, not in an `Option Private Module` module
-- for sub-millisecond work, subtract a dispatch-matched baseline obtained from `MeasureBaseline`, **not** from `MeasureOverhead_Samples`, which never dispatches
+- for very small work, amplify the operation inside the target procedure;
+  `MeasureBaseline` can estimate matched dispatch cost, but subtraction near the
+  observed floor can be zero or negative and does not create extra resolution
 
 > [!NOTE]
 > An unqualified procedure name is resolved against the workbook hosting the
 > class, not the active workbook. To measure a procedure elsewhere, pass a
 > qualified name such as `'Other.xlsm'!Proc`.
+
+> [!WARNING]
+> v1.3.0 does not escape apostrophes when it constructs an unqualified
+> workbook-qualified target. Until
+> [#25](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/25) is
+> fixed, pass an explicitly escaped target such as
+> `'O''Brien.xlsm'!ProcedureName`.
 
 > [!CAUTION]
 > `MeasureProcedure` executes the name it is given. A name taken from an
@@ -158,7 +169,10 @@ Nearest-rank percentiles mean `Stats_Percentile` returns an actually observed va
 Timings vary with workbook state, calculation mode, system load, Excel version, power profile, and whether other applications are running.
 
 > [!IMPORTANT]
-> A benchmark number is only meaningful **relative to another number measured the same way on the same machine in the same session**. Absolute figures do not transfer between machines.
+> Benchmark comparisons are strongest when measured with the same source SHA,
+> workload state, host, bitness, backend, and procedure. Absolute figures can
+> still be reported, but they do not transfer between environments without that
+> context.
 
 ---
 
@@ -167,18 +181,27 @@ Timings vary with workbook state, calculation mode, system load, Excel version, 
 Useful for demos, tests, and simple waits. Not a precision timer.
 
 - sub-millisecond waits are not achievable
-- methods 3 and 4 issue no coarse wait at all for requests under roughly two
-  seconds, so that they can guarantee never to overshoot. For short pauses they
-  behave like method 2
+- method 3 avoids `Application.Wait` when less than roughly two seconds of
+  budget remains and finishes with the `Timer`/`DoEvents` guard
+- method 4 bounds its coarse `Now` loop with the same elapsed-time guard
 - methods 2–4 call `DoEvents`, so other code can run during the pause
+- scheduling and re-entrant work can still cause overshoot; no strategy is a
+  precision deadline guarantee
 - capped at **3 600 seconds**; larger requests return immediately as a no-op
 - `iMethod` here is a **pause strategy**, unrelated to the `StartTimer` backend numbering
 
 ---
 
-## 🔧 `timeBeginPeriod(1)` affects the whole system
+## 🔧 `timeBeginPeriod(1)` is version- and process-sensitive
 
-Backend 3 requests 1 ms multimedia timer resolution. That is a **system-wide** setting while held, and it can increase power consumption.
+Backend 3 requests 1 ms multimedia timer resolution. On Windows versions before
+Windows 10 2004, this affected the global timer-resolution setting. On newer
+Windows versions, the effect is primarily scoped to requesting processes; on
+Windows 11, a fully occluded/minimized/invisible window-owning process is not
+guaranteed the requested resolution. Higher resolution can still increase
+scheduler activity and power use. See Microsoft's
+[`timeBeginPeriod`](https://learn.microsoft.com/en-us/windows/win32/api/timeapi/nf-timeapi-timebeginperiod)
+documentation.
 
 It is released by `ResetEnvironment`, with `Class_Terminate` as a fallback.
 
@@ -189,13 +212,17 @@ It is released by `ResetEnvironment`, with `Class_Terminate` as a fallback.
 
 ## 🛑 Hard `End` bypasses cleanup
 
-`End` clears module globals without running terminators. Excel can be left with `ScreenUpdating = False` and no session to end.
+`End` clears module globals without running terminators. Excel can be left with
+`ScreenUpdating = False` and no reliable ownership/baseline record.
 
 ```vb
 PM_TW_EndAllSessions
 ```
 
-is the documented recovery. Keep it reachable while developing.
+can restore and clear shared state **only while the captured baseline still
+exists**. After a hard project reset has erased that baseline, save work, close
+all Excel windows, confirm `EXCEL.EXE` exits, and restart Excel rather than
+guessing the prior Application state.
 
 > [!NOTE]
 > `Class_Terminate` cannot raise, so any failure inside it is necessarily silent. This is a VBA constraint, not a design choice — which is why the explicit `ResetEnvironment` call is the contract.
@@ -212,7 +239,8 @@ The **module must be imported first**.
 
 ## 🧪 The test suite needs the demo module
 
-`M_cPM_Test` depends on `M_DEMO_BUILDER` for its worksheet and status-bar helpers. A test suite depending on presentation code is architecturally backwards; it is documented rather than fixed in 1.2.0.
+`M_cPM_Test` depends on `M_DEMO_BUILDER` for worksheet, fast-mode, button, and
+status-bar helpers. Importing the test module alone does not compile.
 
 ---
 
@@ -234,13 +262,44 @@ The same applies to `OverheadMeasurement_Text` and `Stats_Text`.
 
 ## 🔢 Nanosecond display is presentational
 
-`ElapsedTime` formats down to nanoseconds. That is **display precision**, not measurement resolution. No backend resolves to nanoseconds; QPC is typically 100 ns per tick.
+`ElapsedTime` formats down to nanoseconds. That is **display precision**, not a
+resolution or accuracy claim. QPC frequency is environment-specific; inspect
+`QPC_FrequencyPerSecond_Value` and the observed timing floor rather than
+assuming a fixed tick interval.
 
 ---
 
 ## 🧵 Single-threaded assumptions
 
-VBA is single-threaded, and the shared TW manager assumes it. `DoEvents` or Application events could in principle re-enter, but no locking is provided because VBA offers no mechanism for it.
+The shared TW manager assumes ordinary single-threaded VBA execution. `DoEvents`
+and Application events can re-enter VBA; the manager does not provide a
+reentrancy/locking protocol, so callers must avoid mutating the same shared
+scope from re-entrant code.
+
+---
+
+## 🧪 Non-strict harness vectors may mix backends
+
+In v1.3.0, a non-strict worker can fall back to backend 2 when an individual
+start read fails. Other iterations can still use the requested backend, so one
+returned vector is not guaranteed to be backend-homogeneous
+([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23)).
+
+Use `StrictMode=True` for evidence-bearing benchmarks until this is enforced.
+
+---
+
+## 📡 Harness failure metadata is uneven
+
+`MeasureProcedure` exposes `FailedReadsOut` and `LastFailureStatusOut` because
+the isolated worker is destroyed before return. The caller's own
+`LastReadStatus` does not describe those worker reads.
+
+`MeasureBaseline` and `MeasureOverhead_Samples` do not expose equivalent
+metadata in v1.3.0
+([#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27),
+[#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)). Use
+strict mode and do not interpret missing metadata as proof of zero failures.
 
 ---
 

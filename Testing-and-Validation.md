@@ -34,7 +34,11 @@ That is the single public entry point. It forces a clean TW baseline, resets cou
 > The suite depends on `M_DEMO_BUILDER` for `DEMO_Build_DemoTemplate`, `DEMO_Begin_FastMode`, `DEMO_End_FastMode`, `Demo_SB_SetProgress`, `Btn_Click` and the `tDemoFastModeState` type. Importing the suite alone will not compile.
 
 > [!IMPORTANT]
-> Three class members are declared `Friend` rather than `Private` so their arithmetic can be tested directly: `UInt32ToDouble`, `Elapsed_Validate` and `RolloverSeconds`. `Friend` keeps them invisible outside the project.
+> `Friend` is used for two test surfaces: arithmetic helpers
+> (`UInt32ToDouble`, `Elapsed_Validate`, and `RolloverSeconds`) and deterministic
+> one-shot fault-injection seams for QPC, system-time, invalid-format, negative
+> elapsed, and worker-read failures. `Friend` keeps them inside the VBA project;
+> they are not part of the supported consumer facade.
 
 ---
 
@@ -56,21 +60,32 @@ Public Sub Test_Smoke_BasicTiming()
     Dim cPM      As cPerformanceManager
     Dim ElapsedS As Double
 
+    On Error GoTo CleanFail
     Set cPM = New cPerformanceManager
 
-    cPM.StartTimer 5
-    cPM.Pause 0.05, 1
+    cPM.StartTimer cPM_MethodQPC
+    cPM.Pause 0.05, cPM_PauseSleep
     ElapsedS = cPM.ElapsedSeconds
 
     Debug.Print "Smoke elapsed: " & Format$(ElapsedS, "0.000000000")
 
-    cPM.ResetEnvironment
-    Set cPM = Nothing
+CleanExit:
+    If Not cPM Is Nothing Then
+        cPM.ResetEnvironment
+        Set cPM = Nothing
+    End If
+    Exit Sub
+
+CleanFail:
+    Debug.Print "Error " & Err.Number & " - " & Err.Description
+    Resume CleanExit
 
 End Sub
 ```
 
-Expect roughly 0.05 s. Anything wildly different means the backend is not doing what you think.
+On an otherwise responsive host, expect a value near or above 0.05 s. If it is
+far outside expectation, inspect `ActiveMethodID`, `LastReadStatus`, host load,
+and timer diagnostics before concluding that the backend is defective.
 
 ---
 
@@ -114,6 +129,8 @@ Expect roughly 0.05 s. Anything wildly different means the backend is not doing 
 - strict-mode raises: elapsed before start, method mismatch, invalid start method
 - non-strict fallbacks: invalid start method, elapsed-method mismatch
 - `Elapsed_Validate` pass-through, non-strict clamp, strict raise
+- failed QPC and `timeGetSystemTime` start/end reads, invalid `MMTIME` format,
+  checkpoint read failure, and `LastReadStatus` after a strict raise
 - blank-key validation in the shared TW manager
 
 </details>
@@ -143,6 +160,8 @@ Expect roughly 0.05 s. Anything wildly different means the backend is not doing 
 - `Pause` methods 1–4 plus no-op boundary behaviour
 - single-instance and overlapping multi-instance TW lifecycle
 - `TW_Turn_ON` when inactive
+- Calculation baseline validity, deliberate exemption, overlapping requests,
+  and the rule against inventing a synthetic baseline
 - `ResetEnvironment` idempotence
 - **`Class_Terminate`** releasing a shared TW session with all five Application flags restored
 - **instance-key reuse**: 75 create/destroy cycles asserting exact session accounting
@@ -157,9 +176,13 @@ Expect roughly 0.05 s. Anything wildly different means the backend is not doing 
 - every statistic against a hand-computed 1–10 vector: median 5.5, StdDev 3.0276503541, CV 0.5504818826
 - order independence, and proof the caller's array is never reordered
 - percentile bounds at rank 0, 50 and 100
-- single-sample behaviour
-- empty-vector and invalid-percentile raises
-- harness sample counts, all-positive samples, blank-name rejection
+- single-sample behaviour, supported-domain validation, and non-finite/negative rejection
+- empty-vector, invalid-percentile, undefined-CV, and bad-threshold behaviour
+- fail-safe contamination and text output when CV is undefined
+- harness sample counts, all-positive samples, blank-name rejection, and
+  deterministic workbook-qualified target resolution
+- failed worker-read reporting and exclusion from measured vectors
+- dispatch-matched `MeasureBaseline`
 - the harness leaving the caller's `ET` and run label untouched
 
 </details>
@@ -196,12 +219,29 @@ Progress appears in the status bar as the run proceeds.
 
 ---
 
+## 🧾 What the published evidence proves
+
+The v1.3.0 release record reports **72 cases, 511 assertions, and 0 failures**
+from Excel for Microsoft 365 **64-bit**. That is execution evidence for that
+host and tagged source—not certification of every supported Office build or the
+32-bit declaration paths.
+
+The separate Python linter currently runs **12 static source checks** on push and
+pull request. It does not launch Excel, compile a VBA project, or execute this
+regression suite. The live default-branch rules do not currently require a pull
+request or this check; the maintainer release guide requires exact-tag-target
+static and Excel evidence before publication.
+
+---
+
 ## ⏱️ A note on timing-sensitive cases
 
 `Test_Pause_*` and `Test_ElapsedSeconds_*` assert against wall-clock behaviour and use generous ranges. On a heavily loaded machine they can still flake.
 
 > [!TIP]
-> If one fails, re-run before investigating. A genuine regression fails consistently; scheduler noise does not.
+> Preserve the failing row and environment details, then repeat once under the
+> same conditions. A pass on retry is evidence of timing sensitivity, not proof
+> that the first failure was meaningless; repeated failures warrant investigation.
 
 ---
 
@@ -210,8 +250,9 @@ Progress appears in the status bar as the run proceeds.
 1. Compile the project
 2. Run the smoke test
 3. Run the full regression suite
-4. Read the Immediate Window summary
-5. Inspect the worksheet log for any failure detail
+4. Record the exact source SHA, Excel version/build, and bitness
+5. Read the Immediate Window summary
+6. Inspect and retain the worksheet log for any failure detail
 
 Run the full suite after any refactor, before any release, and after importing a new version.
 

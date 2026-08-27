@@ -29,13 +29,16 @@ Dim Overhead() As Double
 Overhead = cPM.MeasureOverhead_Samples(1000, 10)
 
 Debug.Print cPM.Stats_Text(Overhead, "QPC overhead")
-Debug.Print "Resolution floor: " & Format$(cPM.Stats_Min(Overhead), "0.000000000") & " s"
+Debug.Print "Observed empty-cycle floor: " & _
+            Format$(cPM.Stats_Min(Overhead), "0.000000000") & " s"
 ```
 
 > [!TIP]
-> **The minimum is your observed empty-cycle floor**, not the clock's resolution. It contains the start read, the end read, class dispatch and loop overhead. Intervals shorter than it cannot be measured meaningfully on that machine.
+> **The minimum is your observed empty-cycle floor**, not the clock's resolution. It contains the start read, the end read, class dispatch and loop overhead. A workload at or below this scale needs amplification before small differences can be interpreted responsibly.
 >
-> For the clock's own granularity, read `QPC_Get_SystemTickInterval` separately.
+> `QPC_Get_SystemTickInterval` is the reciprocal of the reported QPC frequency.
+> It describes the counter's nominal period, not the effective resolution of a
+> VBA benchmark or proof that every adjacent read advances by one tick.
 
 ### The legacy route — mean only
 
@@ -48,6 +51,9 @@ Debug.Print cPM.OverheadMeasurement_Text([iMethod], [Iterations], [OverheadSecon
 Average measurement overhead - QPC - 0.000001842 seconds
 ```
 
+The value above, and the diagnostic output below, are illustrative; measure the
+target Excel build and machine rather than reusing them as expected values.
+
 > [!WARNING]
 > `OverheadMeasurement_Seconds` returns the **arithmetic mean and nothing else**. One scheduler preemption during the loop shifts it, and the caller cannot tell a clean run from a contaminated one.
 >
@@ -59,7 +65,7 @@ Like `ElapsedTime`, `OverheadMeasurement_Text` accepts an already-measured value
 Debug.Print cPM.OverheadMeasurement_Text(5, 1000, OverheadS)
 ```
 
-Both run on an **isolated worker instance**, so your own session and checkpoints are untouched.
+Both run on an **isolated worker instance**, so your own session and checkpoints are untouched. The caller's `LastReadStatus` is untouched for the same reason.
 
 ---
 
@@ -69,7 +75,7 @@ Both run on an **isolated worker instance**, so your own session and checkpoints
 |---|---|---|
 | `QPC_FrequencyPerSecond` | `String` | QPC frequency as readable text |
 | `QPC_FrequencyPerSecond_Value` | `Double` | QPC frequency in ticks/second, `0` if unavailable |
-| `QPC_Get_SystemTickInterval` | `String` | QPC seconds per tick — the reciprocal |
+| `QPC_Get_SystemTickInterval` | `String` | Nominal QPC seconds per tick — the reciprocal of frequency |
 | `Get_SystemTickInterval` | `String` | Nominal system clock increment in milliseconds |
 
 ```vb
@@ -89,7 +95,14 @@ Tick Interval = 15.625 milliseconds
 >
 > A 15.625 ms system tick alongside a 10 MHz QPC is entirely normal.
 
-All four are non-raising. When the underlying information is unavailable they return `(unknown)`, or `0` for the numeric variant.
+All four diagnostic properties are non-raising. When the underlying information is unavailable they return `(unknown)`, or `0` for the numeric variant.
+
+> [!CAUTION]
+> In non-strict mode, `MeasureOverhead_Samples` excludes failed endpoint reads
+> but does not return their count or last status. A failed start can also fall
+> back to backend 2 for that cycle. Use the default strict mode when a homogeneous
+> benchmark vector matters; this metadata gap is tracked as
+> **[issue #28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)**.
 
 ---
 
@@ -111,7 +124,7 @@ Public Sub Example_EnvironmentReport()
     Debug.Print cPM.Get_SystemTickInterval
 
     Debug.Print vbCrLf & "=== BACKEND OVERHEAD ==="
-    Overhead = cPM.MeasureOverhead_Samples(1000, 10, 5)
+    Overhead = cPM.MeasureOverhead_Samples(1000, 10, cPM_MethodQPC)
     Debug.Print cPM.Stats_Text(Overhead, "QPC")
 
     cPM.ResetEnvironment
@@ -125,10 +138,10 @@ End Sub
 ## 📊 Comparing backends
 
 ```vb
-Dim M As Integer
+Dim M As cPM_TimerMethod
 Dim S() As Double
 
-For M = 1 To 6
+For M = cPM_MethodTimer To cPM_MethodNow
     S = cPM.MeasureOverhead_Samples(500, 10, M)
     Debug.Print cPM.MethodName(M) & _
                 "  min=" & Format$(cPM.Stats_Min(S), "0.000000000") & _
@@ -139,7 +152,9 @@ Next M
 This is the quickest way to see, on **your** hardware, why method 5 is the default.
 
 > [!TIP]
-> Run this under `StrictMode = False` if you want the sweep to continue on a machine where a backend is unavailable, rather than stopping at the first raise.
+> Run this under `StrictMode = False` only as a diagnostic discovery sweep. Log
+> the requested method, actual backend, and status for every cycle; do not use a
+> potentially mixed-backend vector as benchmark evidence.
 
 ---
 

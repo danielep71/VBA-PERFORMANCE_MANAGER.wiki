@@ -1,10 +1,10 @@
 # 🔎 State Inspection and Debugging
 
-> **Everything the session knows about itself, exposed for diagnostics.**
+> **The supported diagnostic view of timing, cache, status, and shared-scope state.**
 
 <div align="center">
 
-[![Surfaces](https://img.shields.io/badge/Inspection_Surfaces-8-217346?style=flat-square)](#-the-surfaces)
+[![Surfaces](https://img.shields.io/badge/Inspection_Surfaces-13-217346?style=flat-square)](#-the-surfaces)
 [![Read only](https://img.shields.io/badge/Mostly-Read_Only-00599C?style=flat-square)](#-the-surfaces)
 [![Changed](https://img.shields.io/badge/1.2.0-T2_·_ET_Semantics-d97706?style=flat-square)](#%EF%B8%8F-behaviour-change-in-120)
 
@@ -17,15 +17,20 @@
 | Member | Type | Meaning |
 |---|---|---|
 | `HasActiveSession` | `Boolean` | Whether `StartTimer` has established a session |
-| `ActiveMethodID` | `Integer` | Backend bound to the session; `0` before the first `StartTimer` |
-| `MethodName(Idx)` | `String` | Readable backend label; `""` outside 1–6 |
+| `ActiveMethodID` | `cPM_TimerMethod` | Backend bound to the session; `cPM_MethodSession` (`0`) before the first `StartTimer` |
+| `MethodName(Idx)` | `String` | Readable backend label; `""` outside the six concrete backends |
 | `T1` | `Double` | Last raw start timestamp |
 | `T2` | `Double` | Last raw end timestamp |
 | `ET` | `Double` | Last computed elapsed seconds |
 | `RunLabel` | `String` | Current session run label |
 | `CheckpointCount` | `Long` | Checkpoints captured in the current session |
+| `StrictMode` | `Boolean` | Whether contract and read failures raise; defaults to `True` |
+| `LastReadStatus` | `cPM_ReadStatus` | Outcome of this instance's latest relevant timing operation |
+| `TW_IsActive` | `Boolean` | Whether this instance owns a suppression session |
+| `TW_ActiveSessionCount` | `Long` | Number of shared suppression sessions |
+| `TW_CalculationExempted` | `Boolean` | Whether any active request currently exempts calculation |
 
-All are read-only. `StrictMode` is the only inspection-adjacent member with a `Let`.
+All are read-only except `StrictMode`, which also has a `Let`.
 
 > [!TIP]
 > `MethodName` never raises on a bad index — it returns an empty string. That makes `cPM.MethodName(cPM.ActiveMethodID)` safe to call even before a session starts.
@@ -42,11 +47,15 @@ The **meaning depends on the bound backend**:
 | 2 `GetTickCount` | Seconds since boot |
 | 3 `timeGetTime` | Seconds since boot |
 | 4 `timeGetSystemTime` | Seconds from a millisecond source |
-| 5 `QPC` | **Raw QPC ticks**, as `CDbl` |
+| 5 `QPC` | The class's internal `Currency`-backed counter representation, exposed as `Double` |
 | 6 `Now` | `Now() * 86400` |
 
 > [!WARNING]
-> For backend 5, `T2 - T1` is a **tick** count, not seconds. Dividing by `QPC_FrequencyPerSecond_Value` converts it. Use `ElapsedSeconds` rather than doing this yourself.
+> For backend 5, `T1` and `T2` are implementation-level diagnostics, not a
+> public raw-tick contract. The WinAPI counter is stored in VBA `Currency`, whose
+> fixed-point scale is visible after `CDbl`; dividing their difference by the
+> public true-Hz value would therefore be wrong. Use `ElapsedSeconds`, where the
+> identical `Currency` scale cancels between the counter delta and frequency.
 
 ---
 
@@ -66,10 +75,10 @@ What updates the cache now:
 | `ElapsedTime(, ElapsedS)` | — (formats only) |
 | `Checkpoint` | — **changed in 1.2.0** |
 | `Pause` | — (uses locals) |
-| `MeasureProcedure` · `MeasureOverhead_Samples` | — (isolated worker) |
+| `MeasureProcedure` · `MeasureBaseline` · `MeasureOverhead_Samples` | — (isolated worker) |
 
 ```vb
-cPM.StartTimer 5
+cPM.StartTimer cPM_MethodQPC
     '... work ...
 ExplicitET = cPM.ElapsedSeconds
 
@@ -95,8 +104,8 @@ Public Sub Example_StateDump()
     Debug.Print "--- before StartTimer ---"
     Dump cPM
 
-    cPM.StartTimer 5, False, "Run A"
-    cPM.Pause 0.05, 1
+    cPM.StartTimer cPM_MethodQPC, False, "Run A"
+    cPM.Pause 0.05, cPM_PauseSleep
     cPM.Checkpoint "Phase 1"
 
     Debug.Print "ElapsedSeconds   = " & cPM.ElapsedSeconds
@@ -120,10 +129,19 @@ Private Sub Dump(ByVal cPM As cPerformanceManager)
     Debug.Print "ET               = " & cPM.ET
     Debug.Print "RunLabel         = [" & cPM.RunLabel & "]"
     Debug.Print "CheckpointCount  = " & cPM.CheckpointCount
+    Debug.Print "LastReadStatus   = " & cPM.LastReadStatus
     Debug.Print "TW_IsActive      = " & cPM.TW_IsActive
     Debug.Print "TW_SessionCount  = " & cPM.TW_ActiveSessionCount
+    Debug.Print "TW_CalcExempted  = " & cPM.TW_CalculationExempted
 End Sub
 ```
+
+> [!NOTE]
+> `LastReadStatus` belongs to the caller instance. The measurement harness uses
+> an isolated worker, so `MeasureProcedure` reports worker failures through
+> `FailedReadsOut` and `LastFailureStatusOut`; it deliberately does not overwrite
+> the caller's status. `MeasureBaseline` and `MeasureOverhead_Samples` do not yet
+> expose equivalent worker-failure outputs.
 
 ---
 
@@ -133,9 +151,10 @@ End Sub
 |---|---|
 | Elapsed is `0` | `HasActiveSession` — and whether `StrictMode` is `False`, masking a raise |
 | Elapsed is implausibly large | `ActiveMethodID` — a fallback may have bound a different backend |
+| Elapsed returned `0` in non-strict mode | Read `LastReadStatus` immediately after the call; non-OK means no measurement was obtained |
 | Elapsed differs between two reads | Each bare `ElapsedTime` measures again. Pass `ElapsedSecondsIn` |
 | `ET` is not what you expected | Something re-measured. Check the table above |
-| Excel still frozen after a run | `TW_ActiveSessionCount` — then `PM_TW_EndAllSessions` |
+| Excel still suppressed after a run | `TW_ActiveSessionCount`; use `PM_TW_EndAllSessions` only while the shared baseline still exists, otherwise restart Excel |
 | Run label vanished | It was set **before** `StartTimer`. Pass it to `StartTimer` instead |
 
 ---

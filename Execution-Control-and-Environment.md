@@ -18,11 +18,11 @@
 cPM.Pause dSeconds, [iMethod]
 ```
 
-| Strategy | Mechanism | Yields to UI | Use when |
+| Strategy | Mechanism | Excel responsiveness | Use when |
 |:-:|---|:-:|---|
-| **1** | `Sleep` API | — | Lowest overhead. The default |
+| **1** | `Sleep` API | Blocked | Lowest overhead. The default |
 | **2** | `Timer` + `DoEvents` loop | ✅ | Excel must stay responsive |
-| **3** | `Application.Wait` + `Timer` guard | ✅ | Coarse waits of a second or more |
+| **3** | `Application.Wait` + `Timer` guard | Blocked during coarse wait; guard yields | Coarse waits of a second or more |
 | **4** | `Now` + `DoEvents` loop + `Timer` guard | ✅ | Date-flavoured waiting |
 
 > [!WARNING]
@@ -34,12 +34,19 @@ cPM.Pause dSeconds, [iMethod]
 |---|---|
 | `dSeconds <= 0` | No-op, returns immediately |
 | `dSeconds > 3600` | Rejected, returns immediately |
+| Numeric `iMethod` other than 1–3 | Uses strategy 4 (`Now` loop), matching the implementation's `Case Else` |
 
 The 3 600-second cap exists to stop a mistyped argument blocking Excel for hours.
 
 ### Why methods 3 and 4 carry a guard loop
 
-`Application.Wait` and `Now` are second-granular. On their own they routinely **undershoot** a fractional request. Both strategies therefore apply the coarse wait first and then finish with a `Timer`-based guard loop, so the total pause never comes in short.
+The class treats `Application.Wait` and `Now` as coarse, second-scale paths. It
+uses a `Timer`-based guard loop for the remainder so a fractional request is not
+accepted merely because the coarse stage returned early.
+
+Microsoft notes that `Application.Wait` suspends Excel activity while background
+processes such as printing and recalculation may continue. See
+**[Application.Wait](https://learn.microsoft.com/en-us/office/vba/api/excel.application.wait)**.
 
 > [!NOTE]
 > Method 2 is midnight-safe. It measures an elapsed delta rather than comparing `Timer` against an absolute target, so a pause spanning midnight still completes correctly.
@@ -59,11 +66,14 @@ cPM.ResetEnvironment
 
 The explicit cleanup contract. It:
 
-1. releases 1 ms multimedia timer resolution if this instance requested it;
+1. balances a prior `timeBeginPeriod(1)` request if this instance made one;
 2. ends this instance's shared time-waster session if one is active;
 3. raises in strict mode if the timer-resolution release failed.
 
-Order matters. **TW cleanup happens before any strict-mode raise**, so a failed `timeEndPeriod` can never leave Excel suppressed.
+Order matters. A `timeEndPeriod` failure is recorded, the TW cleanup call is made,
+and only then does strict mode raise for the timer-resolution failure. That
+failure therefore cannot pre-empt the TW cleanup attempt; a separate TW cleanup
+error remains a separate failure surface.
 
 `ResetEnvironment` is idempotent — calling it twice, or on an instance that changed nothing, is safe.
 
@@ -74,10 +84,13 @@ Order matters. **TW cleanup happens before any strict-mode raise**, so a failed 
 > [!WARNING]
 > A hard **`End`** statement clears module globals **without** running `Class_Terminate`. Excel can be left with `ScreenUpdating = False` and no active session to end.
 >
-> Recover with:
+> If the shared baseline is still present, recover with:
 > ```vb
 > PM_TW_EndAllSessions
 > ```
+
+If a hard reset erased the baseline or ownership is uncertain, restart Excel
+after saving work; do not guess the original Application settings.
 
 `Class_Terminate` also cannot raise, so any failure inside it is necessarily invisible. That is why the explicit call is the contract and the terminator is only the fallback.
 

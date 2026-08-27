@@ -1,17 +1,17 @@
-# ⚙️ Class Performance Manager
+# ⚙️ VBA Performance Manager
 
-> ### A session-bound, benchmark-grade timing and execution-control class for pure Excel VBA
+> ### A source-first timing, measurement, and execution-control component for Excel VBA
 >
 > **Six timing backends · Monotonic high-resolution QPC · Session-bound validation · Distribution-aware statistics · Structured checkpoints · Shared Excel state suppression**
 
 <div align="center">
 
-[![Excel VBA](https://img.shields.io/badge/Excel_VBA-32%20%2F%2064--bit-217346?style=for-the-badge&logo=microsoft-excel&logoColor=white)](https://github.com/danielep71/vba-performance_manager)
+[![Excel VBA](https://img.shields.io/badge/Excel_VBA-source_support_32%20%2F%2064--bit-217346?style=for-the-badge&logo=microsoft-excel&logoColor=white)](https://github.com/danielep71/vba-performance_manager)
 [![Pure VBA](https://img.shields.io/badge/Implementation-Pure_VBA-00599C?style=for-the-badge)](https://github.com/danielep71/vba-performance_manager)
 [![QPC](https://img.shields.io/badge/Default_Backend-QueryPerformanceCounter-c2185b?style=for-the-badge)](Timer-Methods)
 [![Regression](https://img.shields.io/badge/Regression-72_Cases_·_511_Assertions-d97706?style=for-the-badge)](Testing-and-Validation)
 [![Statistics](https://img.shields.io/badge/Statistics-Median_·_P95_·_CV-0f766e?style=for-the-badge)](Statistics-and-Measurement)
-[![Version](https://img.shields.io/badge/Version-1.2.0-4c1d95?style=for-the-badge)](Version-History)
+[![Version](https://img.shields.io/badge/Release-1.3.0-6f42c1?style=for-the-badge)](Version-History)
 
 </div>
 
@@ -25,9 +25,9 @@
 |---:|:---|
 | **6** | timing backends behind one session-bound interface |
 | **44** | public members — 25 methods and 19 properties |
-| **72** | regression cases running **511** deterministic assertions, all green |
-| **23** | named error constants; **zero** magic numbers in the codebase |
-| **76 %** | of the class is documentation, at procedure level |
+| **72** | regression cases and **511** assertions; published v1.3.0 result: 0 failures |
+| **30** | named error values — 24 class and 6 companion-module errors |
+| **12** | hosted static source checks; Excel execution remains a separate manual gate |
 | **2** | files to import. No reference, no add-in, no DLL |
 
 </div>
@@ -53,6 +53,13 @@ It documents:
 > **This is a timing *session manager*, not a `Timer()` wrapper.**
 >
 > A backend is bound when the session starts, and every elapsed-time read is validated against that same backend. Rollover arithmetic, unsigned 32-bit conversion, timer-resolution lifecycle, and shared Excel state coordination are all handled explicitly rather than left to the caller. Backwards-clock detection covers backends 2, 3, 4 and 6 — see [Known Limitations](Known-Limitations) for backend 1.
+
+> [!NOTE]
+> The latest tagged release is **v1.3.0**, with published execution evidence for
+> the stated 64-bit Excel host. The
+> `release/v1.4.0` line currently contains documentation, governance,
+> installation, security, and release-assurance work; it does not yet claim a
+> new production VBA/API behavior or new Excel certification.
 
 ---
 
@@ -90,13 +97,16 @@ It documents:
 Dim cPM As cPerformanceManager
 Set cPM = New cPerformanceManager
 
-cPM.StartTimer 5                       'bind the QPC backend
+cPM.StartTimer cPM_MethodQPC           'bind the QPC backend
     '... your workload ...
 Debug.Print cPM.ElapsedTime            'read, validated against that backend
 
 cPM.ResetEnvironment
 Set cPM = Nothing
 ```
+
+The shape is intentionally compact; production code should route cleanup
+through the **[safe lifecycle](Quick-start#-the-pattern-to-memorise)**.
 
 For anything you intend to draw conclusions from, measure repeatedly:
 
@@ -107,7 +117,9 @@ Debug.Print cPM.Stats_Text(S, "Pivot rebuild")
 ```
 
 > [!TIP]
-> **Report the median and the minimum.** Timing distributions are right-skewed — one scheduler preemption inflates the mean while barely moving the median. See **[Statistics and Measurement](Statistics-and-Measurement)**.
+> Use the median as the headline, keep the minimum as the fastest observed run,
+> and report sample count and spread. Preserve the vector so the result remains
+> auditable. See **[Statistics and Measurement](Statistics-and-Measurement)**.
 
 ---
 
@@ -121,7 +133,10 @@ demo/M_cPM_DEMO.bas                      Interactive demo
 demo/M_cPM_USAGE_EXAMPLES.bas            Worked examples
 demo/M_DEMO_BUILDER.bas                  Presentation helpers
 README.md                                Project overview
+INSTALLATION.md                          Canonical install, upgrade and recovery guide
 CHANGELOG.md                             Version history
+SECURITY.md                              Security and trust boundaries
+RELEASING.md                             Maintainer release procedure
 ```
 
 > [!WARNING]
@@ -140,7 +155,7 @@ CHANGELOG.md                             Version history
 | [Quick Start](Quick-start) | First measurement, first checkpoint, first benchmark |
 | [Timer Methods](Timer-Methods) | Six backends, resolution, rollover, selection guidance |
 | [Core API](Core-API) | Session model, `StartTimer`, `ElapsedSeconds`, `ElapsedTime` |
-| [Statistics and Measurement](Statistics-and-Measurement) | `MeasureProcedure`, the `Stats_*` surface, reading results |
+| [Statistics and Measurement](Statistics-and-Measurement) | Procedure/baseline/overhead vectors, failure evidence, `Stats_*` |
 | [Checkpoint and Reporting](Checkpoint-and-Reporting) | Named phases, delta and cumulative, export surfaces |
 | [Time-Waster Suppression](Time-Waster-Suppression) | Shared scope model, masks, exemptions, recovery |
 | [Execution Control and Environment](Execution-Control-and-Environment) | `Pause` strategies, `ResetEnvironment` |

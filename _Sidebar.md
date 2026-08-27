@@ -1,4 +1,4 @@
-## ⚙️ Class Performance Manager
+## ⚙️ VBA Performance Manager
 
 - [🏠 Home](Home)
 - [🛠️ Installation and Import](Installation-and-Import)
@@ -19,7 +19,7 @@
 
 ### Behaviour and internals
 
-- [🛡️ Strict Mode and Error Behavior](Strict-Mode-and-Error-Behavior)
+- [🛡️ Strict Mode Quick Reference](Strict-Mode-and-Error-Behavior)
 - [🚨 Error Handling and Strict Mode](Error-Handling-and-Strict-Mode)
 - [🔎 State Inspection and Debugging](State-Inspection-and-Debugging)
 - [🏗️ Architecture and Internal Design](Architecture-and-Internal-Design)
