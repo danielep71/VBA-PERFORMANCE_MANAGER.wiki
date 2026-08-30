@@ -139,7 +139,7 @@ End If
 > | Consequence | |
 > |---|---|
 > | `Stats_Count(Samples)` | May be less than `Iterations` |
-> | `Iterations - Stats_Count` | Is the measured-failure count |
+> | `Iterations - Stats_Count` | Is the measured-failure count **in v1.3.0**. On the v1.4.0 development line this shortfall also includes rejected cycles — see the versioned equation below |
 > | `FailedReadsOut` | Counts every failed read, warm-up included, so it can exceed the shortfall |
 > | No measured read succeeded | Raises `ERR_CPM_MEASURE_NO_VALID_SAMPLES` |
 
@@ -280,14 +280,31 @@ subtracted. Treat that as "not resolved above baseline," not negative runtime.
 > Base = cPM.MeasureBaseline("cPM_BaselineEmpty", 30, 3, cPM_MethodQPC, _
 >                            BFailed, BStatus, BRejected)
 >
-> If WRejected > 0 Or BRejected > 0 Then
+> 'A negative count means that run published no evidence at all
+> If WFailed < 0 Or BFailed < 0 Then
+>     Debug.Print "A run ended before classifying anything - inspect Err, not these counts."
+>
+> 'Fallback rejections mean the two vectors came from different clocks
+> ElseIf WRejected > 0 Or BRejected > 0 Then
 >     Debug.Print "Backend fallback rejected samples - not a matched pair."
+>
+> 'Native read failures degrade both vectors without changing their backend
+> ElseIf WFailed > 0 Or BFailed > 0 Then
+>     Debug.Print "Read failures occurred (" & WFailed & " workload, " & _
+>                 BFailed & " baseline) - check the status before trusting the medians."
+>
+> 'A baseline far shorter than the workload is not a comparable sample
 > ElseIf cPM.Stats_Count(Base) < cPM.Stats_Count(Work) \ 2 Then
 >     Debug.Print "Baseline is badly degraded - do not subtract."
+>
 > Else
 >     Debug.Print "Net: " & (cPM.Stats_Median(Work) - cPM.Stats_Median(Base))
 > End If
 > ```
+>
+> `FailedReadsOut` includes warm-up failures, so a small non-zero value does not
+> necessarily mean a measured sample was lost. Treat it as a reason to inspect
+> `LastFailureStatusOut`, not as a count of missing elements.
 >
 > Measure the baseline on the same backend as the workload. A baseline rejected
 > for fallback while the workload was not is not a matched pair, however close
