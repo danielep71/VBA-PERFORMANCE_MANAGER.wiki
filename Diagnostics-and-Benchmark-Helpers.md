@@ -59,6 +59,20 @@ target Excel build and machine rather than reusing them as expected values.
 >
 > Retained for continuity. For new work prefer `Stats_Text(MeasureOverhead_Samples(...))`, which reports the same measurement with median, minimum, spread and a contamination signal.
 
+> [!NOTE]
+> **v1.4.0 development line** ([#24](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/24)). In v1.3.0 this routine
+> accumulated every endpoint read and divided by the requested iteration count,
+> so a failed non-strict read was added as a zero while still counting in the
+> denominator — a degraded host reported a faster figure than a healthy one. It
+> now delegates to `MeasureOverhead_Samples` and averages the retained vector
+> only.
+>
+> The signature is unchanged, but the property previously always returned a
+> `Double` and can now raise `ERR_CPM_MEASURE_NO_VALID_SAMPLES` when no cycle
+> survives. `OverheadMeasurement_Text` traps that one condition and renders
+> `undefined (<original description>)`, so an all-fallback run reads differently
+> from an all-failed one; every other error propagates unchanged.
+
 Like `ElapsedTime`, `OverheadMeasurement_Text` accepts an already-measured value and formats it without re-measuring:
 
 ```vb
@@ -98,11 +112,16 @@ Tick Interval = 15.625 milliseconds
 All four diagnostic properties are non-raising. When the underlying information is unavailable they return `(unknown)`, or `0` for the numeric variant.
 
 > [!CAUTION]
-> In non-strict mode, `MeasureOverhead_Samples` excludes failed endpoint reads
-> but does not return their count or last status. A failed start can also fall
-> back to backend 2 for that cycle. Use the default strict mode when a homogeneous
-> benchmark vector matters; this metadata gap is tracked as
-> **[issue #28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)**.
+> In v1.3.0, `MeasureOverhead_Samples` excludes failed endpoint reads in
+> non-strict mode but does not return their count or last status, and a failed
+> start can fall back to backend 2 for that cycle. Use the default strict mode
+> when a homogeneous benchmark vector matters.
+>
+> **Fixed on the v1.4.0 development line** ([#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)). Trailing
+> optional `FailedReadsOut`, `LastFailureStatusOut` and `RejectedSamplesOut`
+> report native failures and backend rejections separately, and a cycle whose
+> requested backend fell back is rejected rather than retained, so the returned
+> vector is backend-homogeneous.
 
 ---
 

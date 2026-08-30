@@ -534,7 +534,27 @@ Any error raised by the measured procedure itself propagates to the caller after
 
 ## Relationship to `OverheadMeasurement_*`
 
-The older `OverheadMeasurement_Seconds` and `OverheadMeasurement_Text` members remain, unchanged, and return the **arithmetic mean only**.
+The older `OverheadMeasurement_Seconds` and `OverheadMeasurement_Text` members remain and return the **arithmetic mean only**.
+
+> [!NOTE]
+> **v1.4.0 development line** ([#24](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/24)). Their signatures are
+> unchanged, but the mean is no longer computed the same way.
+>
+> In v1.3.0 every endpoint read was accumulated into a running total and divided
+> by the requested iteration count. A failed non-strict read returns zero, so it
+> was added as a zero and still counted in the denominator, pulling the mean
+> down by the proportion of reads that failed and making a degraded host look
+> faster. A start fallback was retained on the same path, so the number could
+> describe backend 2 while claiming to describe the requested backend.
+>
+> `OverheadMeasurement_Seconds` now delegates to `MeasureOverhead_Samples` and
+> averages only the retained vector. It previously always returned a `Double`;
+> it can now raise `ERR_CPM_MEASURE_NO_VALID_SAMPLES` when no cycle survives.
+>
+> `OverheadMeasurement_Text` renders that one condition as
+> `undefined (<original description>)`, carrying the description through so an
+> all-fallback run reads differently from an all-failed one, and propagates
+> every other error unchanged.
 
 They are retained for continuity. For new work prefer:
 

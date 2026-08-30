@@ -236,6 +236,13 @@ Full detail: **[State Inspection and Debugging](State-Inspection-and-Debugging)*
 | `QPC_FrequencyPerSecond` · `QPC_FrequencyPerSecond_Value` | `String` · `Double` |
 | `QPC_Get_SystemTickInterval` · `Get_SystemTickInterval` | `String` |
 
+> [!NOTE]
+> **v1.4.0 development line.** The two overhead members keep these signatures,
+> but `OverheadMeasurement_Seconds` derives its mean from retained samples only
+> and can now raise `ERR_CPM_MEASURE_NO_VALID_SAMPLES`, where it previously
+> always returned a `Double`. `OverheadMeasurement_Text` renders that condition
+> as `undefined (...)` rather than raising ([#24](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/24)).
+
 Full detail: **[Diagnostics and Benchmark Helpers](Diagnostics-and-Benchmark-Helpers)**.
 
 </details>
