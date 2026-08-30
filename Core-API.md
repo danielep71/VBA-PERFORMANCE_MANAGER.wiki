@@ -167,11 +167,12 @@ The presentation companion. Two modes:
 | `Stats_Text(S, [Caption])` | `String` |
 
 > [!NOTE]
-> **v1.4.0 development line.** Both harness members gain a trailing optional
-> `RejectedSamplesOut As Long`, and `MeasureBaseline` gains `FailedReadsOut` and
-> `LastFailureStatusOut`, forwarded from its delegated run. All are trailing and
-> optional, so the released call shapes above continue to work
-> ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23), [#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27)).
+> **v1.4.0 development line.** All three harness members gain a trailing
+> optional `RejectedSamplesOut As Long`. `MeasureBaseline` also gains
+> `FailedReadsOut` and `LastFailureStatusOut`, forwarded from its delegated run,
+> and `MeasureOverhead_Samples` gains all three directly. Every addition is
+> trailing and optional, so the released call shapes above continue to work
+> ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23), [#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27), [#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)).
 
 Full detail: **[Statistics and Measurement](Statistics-and-Measurement)**.
 

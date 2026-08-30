@@ -335,9 +335,50 @@ Debug.Print "Observed empty-cycle floor: " & _
 > **The minimum of this vector is your observed empty-cycle floor**, not the clock's resolution. It contains the start read, the end read, class dispatch and loop overhead. Run this on each target environment before benchmarking anything small. `QPC_Get_SystemTickInterval` is only the reciprocal of the reported QPC frequency; it is not proof of effective VBA measurement resolution.
 
 > [!CAUTION]
-> `MeasureOverhead_Samples` does not expose worker-failure metadata in v1.3.0
-> ([#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)).
+> `MeasureOverhead_Samples` does not expose worker-failure metadata in v1.3.0.
 > Use strict mode for evidence-bearing runs.
+>
+> **Fixed on the v1.4.0 development line** ([#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)), which adopts
+> the contract already established for `MeasureProcedure`:
+>
+> ```vb
+> Function MeasureOverhead_Samples( _
+>     Optional ByVal Iterations As Long = 1000, _
+>     Optional ByVal WarmupIterations As Long = 10, _
+>     Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC, _
+>     Optional ByRef FailedReadsOut As Long, _
+>     Optional ByRef LastFailureStatusOut As cPM_ReadStatus, _
+>     Optional ByRef RejectedSamplesOut As Long) As Double()
+> ```
+>
+> The same versioned count equation applies, with cycles in place of
+> iterations, and the same `-1` non-publication sentinel. A cycle whose
+> requested backend fell back is rejected rather than retained, so an overhead
+> figure can no longer describe a different clock than the one asked for:
+>
+> ```vb
+> Dim Overhead() As Double, Failed As Long, Rejected As Long
+> Dim Status As cPM_ReadStatus
+>
+> Overhead = cPM.MeasureOverhead_Samples(1000, 10, cPM_MethodQPC, _
+>                                        Failed, Status, Rejected)
+>
+> If Failed < 0 Then
+>     Debug.Print "The run published no evidence - read Err, not these counts."
+> ElseIf Rejected > 0 Then
+>     Debug.Print Rejected & " cycle(s) fell back - the floor below is not " & _
+>                 "the requested backend's."
+> Else
+>     Debug.Print "Observed empty-cycle floor: " & _
+>                 Format$(cPM.Stats_Min(Overhead), "0.000000000") & " s"
+> End If
+> ```
+>
+> On a host that cannot start the requested backend, a non-strict run now
+> returns a shorter vector or raises `ERR_CPM_MEASURE_NO_VALID_SAMPLES`, where
+> v1.3.0 returned method-2 numbers. That raise is not new — the routine already
+> raised it when nothing survived — but "nothing survived" now includes
+> all-fallback rejection.
 
 ---
 

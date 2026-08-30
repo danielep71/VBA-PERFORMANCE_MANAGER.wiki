@@ -303,11 +303,17 @@ the isolated worker is destroyed before return. The caller's own
 metadata in v1.3.0. Use strict mode and do not interpret missing metadata as
 proof of zero failures.
 
-`MeasureBaseline` is **fixed on the v1.4.0 development line**
-([#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27)), forwarding `FailedReadsOut`,
-`LastFailureStatusOut` and `RejectedSamplesOut` from its delegated run.
-`MeasureOverhead_Samples` remains outstanding
-([#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)).
+Both are **fixed on the v1.4.0 development line**. `MeasureBaseline` forwards
+`FailedReadsOut`, `LastFailureStatusOut` and `RejectedSamplesOut` from its
+delegated run ([#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27)), and `MeasureOverhead_Samples` exposes the
+same three outputs directly ([#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)).
+
+Overhead vectors also become backend-homogeneous on that line: a cycle whose
+requested backend fell back is rejected rather than retained, so an overhead
+figure can no longer describe a different clock than the one requested. The
+deterministic start and endpoint fault-injection seams now reach both harnesses;
+in v1.3.0 the single seam was consumed only by `MeasureProcedure`, despite
+documenting otherwise.
 
 ---
 
