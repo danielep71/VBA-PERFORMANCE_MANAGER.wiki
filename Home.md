@@ -55,11 +55,15 @@ It documents:
 > A backend is bound when the session starts, and every elapsed-time read is validated against that same backend. Rollover arithmetic, unsigned 32-bit conversion, timer-resolution lifecycle, and shared Excel state coordination are all handled explicitly rather than left to the caller. Backwards-clock detection covers backends 2, 3, 4 and 6 — see [Known Limitations](Known-Limitations) for backend 1.
 
 > [!NOTE]
-> The latest tagged release is **v1.3.0**, with published execution evidence for
-> the stated 64-bit Excel host. The
-> `release/v1.4.0` line currently contains documentation, governance,
-> installation, security, and release-assurance work; it does not yet claim a
-> new production VBA/API behavior or new Excel certification.
+> This wiki documents the **unreleased v1.4.0 candidate**. The latest published
+> release is **v1.3.0**, with execution evidence for the stated 64-bit Excel
+> host.
+>
+> The `release/v1.4.0` line delivers measurement-integrity corrections —
+> backend-homogeneous vectors, separated failure and rejection evidence, and a
+> validated legacy overhead path — alongside governance, installation, security
+> and release-assurance work. **Final v1.4.0 certification is pending**: no
+> v1.4.0 tag, workbook or provenance manifest exists yet.
 
 ---
 

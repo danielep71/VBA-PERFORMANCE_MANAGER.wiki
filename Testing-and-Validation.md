@@ -1,11 +1,11 @@
 # 🧪 Testing and Validation
 
-> **72 cases · 511 assertions · one entry point.**
+> **80 cases · 643 assertions · one entry point.**
 
 <div align="center">
 
-[![Cases](https://img.shields.io/badge/Cases-72-217346?style=flat-square)](#-what-the-suite-covers)
-[![Assertions](https://img.shields.io/badge/Assertions-511-d97706?style=flat-square)](#-what-the-suite-covers)
+[![Cases](https://img.shields.io/badge/Cases-80-217346?style=flat-square)](#-what-the-suite-covers)
+[![Assertions](https://img.shields.io/badge/Assertions-643-d97706?style=flat-square)](#-what-the-suite-covers)
 [![Helpers](https://img.shields.io/badge/Assertion_Helpers-8-00599C?style=flat-square)](#-the-assertion-library)
 [![Log](https://img.shields.io/badge/Output-Worksheet_Log-0f766e?style=flat-square)](#-output)
 
@@ -221,10 +221,21 @@ Progress appears in the status bar as the run proceeds.
 
 ## 🧾 What the published evidence proves
 
-The v1.3.0 release record reports **72 cases, 511 assertions, and 0 failures**
-from Excel for Microsoft 365 **64-bit**. That is execution evidence for that
-host and tagged source—not certification of every supported Office build or the
-32-bit declaration paths.
+Three distinct things, kept separate on purpose.
+
+**Latest published tagged evidence.** The v1.3.0 release record reports
+**72 cases, 511 assertions, and 0 failures** from Excel for Microsoft 365
+**64-bit**. That is execution evidence for that host and tagged source — not
+certification of every supported Office build or the 32-bit declaration paths.
+
+**Current development-line regression.** The unreleased v1.4.0 candidate runs
+**80 cases, 643 assertions, and 0 failures** on the same host. This is branch
+evidence: it is not bound to a tag and does not describe a merged `main` commit.
+
+**Final v1.4.0 certification.** Pending. Certification must describe the exact
+commit that will be tagged, and that commit does not exist until the release
+branch is merged. Real Office 32-bit execution evidence is tracked in
+[#29](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/29).
 
 The separate Python linter currently runs **12 static source checks** on push and
 pull request. It does not launch Excel, compile a VBA project, or execute this

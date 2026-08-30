@@ -19,7 +19,7 @@ This page is a navigable summary, not a second release ledger.
 
 | Version | Date | Status | Theme |
 |:---:|:---:|---|---|
-| **[Unreleased](#-unreleased--targeting-v140)** | — | Development | Governance · installation · security · release assurance |
+| **[Unreleased](#-unreleased--targeting-v140)** | — | Candidate | Measurement integrity · executable assurance · governance |
 | **[1.3.0](#-version-130)** | 2026-08-16 | Current | Evidence · named values · honest measurement failures |
 | **[1.2.0](#-version-120)** | 2026-08-16 | Superseded | Correctness hardening · measurement vectors · statistics |
 | **[1.1.0](#-version-110)** | 2026-04-19 | Superseded | Structured checkpoints and reporting |
@@ -29,36 +29,26 @@ This page is a navigable summary, not a second release ledger.
 
 ## 🧭 Unreleased — targeting v1.4.0
 
-The completed work on `release/v1.4.0` currently changes repository quality and
-assurance, not the production VBA runtime or public API.
+**Theme: measurement integrity and executable assurance.**
 
-### Added
+The v1.4.0 candidate makes measurement results homogeneous, diagnosable and
+honest. Repeated-measurement vectors now contain only samples taken on the
+backend the caller requested; failures and backend rejections are counted
+separately and exposed on every harness member; the legacy overhead mean is
+derived from validated samples; and workbook qualification handles apostrophes.
+It also carries the governance, installation, security and release-assurance
+work started earlier on the line.
 
-- deterministic `.gitattributes` and `.editorconfig` policies;
-- canonical `INSTALLATION.md` with upgrade, validation, recovery, and removal;
-- repository-specific `CODE_OF_CONDUCT.md` and `SECURITY.md`.
-
-### Changed
-
-- the root README is now a verified, source-first project contract;
-- `RELEASING.md` binds static, Excel, workbook, tag, and provenance evidence to
-  the exact release SHA;
-- pull requests and bug/feature reports now request compatibility, bitness,
-  cleanup, failure-surface, regression, and exact-SHA evidence;
-- `.gitignore` protects authoritative source while excluding generated Office
-  packages, local evidence, caches, secrets, and signing material;
-- exported VBA test source has deterministic CRLF working-tree normalization,
-  with no semantic test change.
-
-### Removed
-
-- obsolete root-level `tag-1.2.0.txt`; the tag, release, changelog, repository
-  history, and provenance remain the release record.
+| | |
+|---|---|
+| Status | **Unreleased candidate** |
+| Latest published release | v1.3.0 |
+| Final certification | Pending — no v1.4.0 tag or provenance exists yet |
 
 > [!IMPORTANT]
-> This Unreleased section does **not** claim v1.4.0 runtime behavior or Excel
-> certification. Add those only after corresponding source changes and real
-> execution evidence exist.
+> The authoritative ledger is **[CHANGELOG.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/CHANGELOG.md)**. This page deliberately
+> does not reproduce its Added/Changed/Removed lists: two copies of the same
+> record drift, and the changelog is the one that ships with the source.
 
 ---
 

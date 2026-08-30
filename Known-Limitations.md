@@ -140,12 +140,6 @@ Consequences:
 > class, not the active workbook. To measure a procedure elsewhere, pass a
 > qualified name such as `'Other.xlsm'!Proc`.
 
-> [!WARNING]
-> v1.3.0 does not escape apostrophes when it constructs an unqualified
-> workbook-qualified target. On the released version, pass an explicitly escaped
-> target such as `'O''Brien.xlsm'!ProcedureName`. Fixed on the v1.4.0
-> development line ([#25](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/25)).
-
 > [!CAUTION]
 > `MeasureProcedure` executes the name it is given. A name taken from an
 > untrusted source is arbitrary code execution inside your project. Pass
@@ -277,43 +271,37 @@ scope from re-entrant code.
 
 ---
 
-## 🧪 Non-strict harness vectors may mix backends
+## 🧪 Backend homogeneity is enforced, and costs samples
 
-In v1.3.0, a non-strict worker can fall back to backend 2 when an individual
-start read fails. Other iterations can still use the requested backend, so one
-returned vector is not guaranteed to be backend-homogeneous.
+A non-strict worker can still fall back to backend 2 when an individual start
+read fails. That cycle is now **rejected** rather than retained, and counted in
+`RejectedSamplesOut`, so every returned element was measured on the requested
+backend.
 
-Use `StrictMode=True` for evidence-bearing benchmarks on the released version.
+The limitation that remains is the cost. On a host that cannot start the
+requested backend, a non-strict run returns a shorter vector, or raises
+`ERR_CPM_MEASURE_NO_VALID_SAMPLES` when nothing survives. A rejected cycle also
+does not dispatch the workload, so a procedure with side effects executes fewer
+times than requested.
 
-**Fixed on the v1.4.0 development line** ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23)). A cycle that
-fell back is rejected rather than retained and counted in `RejectedSamplesOut`,
-so every returned element was measured on the requested backend. A rejected
-cycle does not dispatch the workload, so a procedure with side effects executes
-fewer times than requested.
+Use `StrictMode=True` for evidence-bearing benchmarks: it fails fast rather than
+silently shortening the vector.
 
 ---
 
-## 📡 Harness failure metadata is uneven
+## 📡 Harness failure evidence is opt-in
 
-`MeasureProcedure` exposes `FailedReadsOut` and `LastFailureStatusOut` because
-the isolated worker is destroyed before return. The caller's own
-`LastReadStatus` does not describe those worker reads.
+All three harness members expose `FailedReadsOut`, `LastFailureStatusOut` and
+`RejectedSamplesOut`. The isolated worker is destroyed before the vector is
+returned, so the caller's own `LastReadStatus` does not describe those reads —
+these outputs are the only route to that evidence.
 
-`MeasureBaseline` and `MeasureOverhead_Samples` do not expose equivalent
-metadata in v1.3.0. Use strict mode and do not interpret missing metadata as
-proof of zero failures.
+They are optional, and that is the limitation: a caller who omits them cannot
+distinguish a clean run from one degraded by read failures or backend
+rejections. Pass them for any measurement you will act on.
 
-Both are **fixed on the v1.4.0 development line**. `MeasureBaseline` forwards
-`FailedReadsOut`, `LastFailureStatusOut` and `RejectedSamplesOut` from its
-delegated run ([#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27)), and `MeasureOverhead_Samples` exposes the
-same three outputs directly ([#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)).
-
-Overhead vectors also become backend-homogeneous on that line: a cycle whose
-requested backend fell back is rejected rather than retained, so an overhead
-figure can no longer describe a different clock than the one requested. The
-deterministic start and endpoint fault-injection seams now reach both harnesses;
-in v1.3.0 the single seam was consumed only by `MeasureProcedure`, despite
-documenting otherwise.
+A negative count means the run ended before classifying anything, so nothing was
+published and `Err` carries the diagnosis. It does not mean nothing failed.
 
 ---
 
@@ -323,3 +311,20 @@ documenting otherwise.
 - **[Benchmarking Guidance](Benchmarking-Guidance)** — working within these limits
 - **[Error Handling and Strict Mode](Error-Handling-and-Strict-Mode)** — what raises and what falls back
 - **[Version History](Version-History)** — what has changed
+
+---
+
+## 📆 Changed in v1.4.0
+
+This page documents the **unreleased v1.4.0 candidate**. The latest published
+release is v1.3.0; final v1.4.0 certification is pending. Full detail is in
+**[CHANGELOG.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/CHANGELOG.md)**.
+
+Limitations resolved since v1.3.0:
+
+- non-strict vectors could mix backends after a start fallback ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23));
+- `MeasureBaseline` and `MeasureOverhead_Samples` exposed no failure evidence
+  ([#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27), [#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28));
+- workbook qualification did not escape apostrophes ([#25](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/25));
+- `OverheadMeasurement_Seconds` averaged failed reads as zeros ([#24](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/24));
+- enum documentation overclaimed compile-time type safety ([#26](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/26)).

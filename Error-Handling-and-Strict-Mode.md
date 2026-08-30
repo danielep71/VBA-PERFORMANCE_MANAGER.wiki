@@ -79,7 +79,7 @@ Checkpoint and statistics validation is **not** governed by `StrictMode`. These 
 | Undefined coefficient of variation | `ERR_CPM_STATS_UNDEFINED_CV` |
 | Negative contamination threshold | `ERR_CPM_STATS_BAD_CV_THRESHOLD` |
 | Blank procedure name in `MeasureBaseline` | `ERR_CPM_MEASURE_NO_BASELINE` |
-| No valid measured harness sample | `ERR_CPM_MEASURE_NO_VALID_SAMPLES` |
+| No measured harness sample retained | `ERR_CPM_MEASURE_NO_VALID_SAMPLES` |
 | Negative or non-finite timing observation | `ERR_CPM_STATS_OUT_OF_DOMAIN` |
 | Blank instance key in the shared TW manager | `ERR_TW_BEGIN_BLANK_KEY` · `ERR_TW_END_BLANK_KEY` · `ERR_TW_ISACTIVE_BLANK_KEY` |
 | `Nothing` passed to `cPM_Report_WriteToRange` | `ERR_TW_REPORT_NO_INSTANCE` · `ERR_TW_REPORT_NO_TARGET` |
@@ -98,7 +98,7 @@ All offsets are relative to `vbObjectError`.
 | `+1001` | `ERR_CPM_QPC_UNAVAILABLE` | QPC requested but unavailable |
 | `+1002` | `ERR_CPM_NO_ACTIVE_SESSION` | Elapsed read before `StartTimer` |
 | `+1003` | `ERR_CPM_INVALID_ELAPSED_METHOD` | Invalid explicit method on an elapsed read |
-| `+1004` | `ERR_CPM_METHOD_MISMATCH` | Explicit method ≠ session method |
+| `+1004` | `ERR_CPM_METHOD_MISMATCH` | Explicit method ≠ session method on an elapsed read; also raised defensively by the measurement harnesses when a start transaction reports success but binds a different backend — distinguish the two by `Err.Source` |
 | `+1005` | `ERR_CPM_RESOLVED_METHOD_INVALID` | Defensive: resolved method impossible |
 | `+1007` | `ERR_CPM_QPC_READ_FAILED` | `QueryPerformanceCounter` failed |
 | `+1008` | `ERR_CPM_TIMEBEGINPERIOD_FAILED` | `timeBeginPeriod(1)` failed |
@@ -116,7 +116,7 @@ All offsets are relative to `vbObjectError`.
 | `+1033` | `ERR_CPM_STATS_UNDEFINED_CV` | Coefficient of variation requested for a non-positive mean |
 | `+1034` | `ERR_CPM_STATS_BAD_CV_THRESHOLD` | Negative contamination threshold |
 | `+1035` | `ERR_CPM_MEASURE_NO_BASELINE` | Blank procedure name passed to `MeasureBaseline` |
-| `+1036` | `ERR_CPM_MEASURE_NO_VALID_SAMPLES` | No measured read in a harness run produced a value |
+| `+1036` | `ERR_CPM_MEASURE_NO_VALID_SAMPLES` | No measured sample was retained: every cycle either failed to read or was rejected for backend fallback. The description names which |
 | `+1037` | `ERR_CPM_STATS_OUT_OF_DOMAIN` | Sample vector contains a negative or non-finite value |
 
 ### `M_cPM_TimeWasters`

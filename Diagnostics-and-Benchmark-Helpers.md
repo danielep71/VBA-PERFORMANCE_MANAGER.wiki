@@ -59,19 +59,16 @@ target Excel build and machine rather than reusing them as expected values.
 >
 > Retained for continuity. For new work prefer `Stats_Text(MeasureOverhead_Samples(...))`, which reports the same measurement with median, minimum, spread and a contamination signal.
 
-> [!NOTE]
-> **v1.4.0 development line** ([#24](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/24)). In v1.3.0 this routine
-> accumulated every endpoint read and divided by the requested iteration count,
-> so a failed non-strict read was added as a zero while still counting in the
-> denominator — a degraded host reported a faster figure than a healthy one. It
-> now delegates to `MeasureOverhead_Samples` and averages the retained vector
-> only.
+> [!IMPORTANT]
+> **Existing callers.** `OverheadMeasurement_Seconds` delegates to
+> `MeasureOverhead_Samples` and averages only the retained vector, so a failed
+> read no longer contributes a zero while still counting in the denominator. It
+> previously always returned a `Double` and can now raise
+> `ERR_CPM_MEASURE_NO_VALID_SAMPLES` when no cycle survives.
 >
-> The signature is unchanged, but the property previously always returned a
-> `Double` and can now raise `ERR_CPM_MEASURE_NO_VALID_SAMPLES` when no cycle
-> survives. `OverheadMeasurement_Text` traps that one condition and renders
+> `OverheadMeasurement_Text` traps that one condition and renders
 > `undefined (<original description>)`, so an all-fallback run reads differently
-> from an all-failed one; every other error propagates unchanged.
+> from an all-failed one. Every other error propagates unchanged.
 
 Like `ElapsedTime`, `OverheadMeasurement_Text` accepts an already-measured value and formats it without re-measuring:
 
@@ -111,17 +108,16 @@ Tick Interval = 15.625 milliseconds
 
 All four diagnostic properties are non-raising. When the underlying information is unavailable they return `(unknown)`, or `0` for the numeric variant.
 
-> [!CAUTION]
-> In v1.3.0, `MeasureOverhead_Samples` excludes failed endpoint reads in
-> non-strict mode but does not return their count or last status, and a failed
-> start can fall back to backend 2 for that cycle. Use the default strict mode
-> when a homogeneous benchmark vector matters.
->
-> **Fixed on the v1.4.0 development line** ([#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)). Trailing
-> optional `FailedReadsOut`, `LastFailureStatusOut` and `RejectedSamplesOut`
-> report native failures and backend rejections separately, and a cycle whose
-> requested backend fell back is rejected rather than retained, so the returned
-> vector is backend-homogeneous.
+`MeasureOverhead_Samples` reports its own evidence through trailing optional
+`FailedReadsOut`, `LastFailureStatusOut` and `RejectedSamplesOut`, counting
+native read failures and backend rejections separately. A cycle whose requested
+backend fell back is rejected rather than retained, so the returned vector is
+backend-homogeneous.
+
+> [!IMPORTANT]
+> **Existing callers.** The counts read `-1` until the run reaches a publication
+> point, so a negative value means no evidence was recorded rather than that
+> nothing failed.
 
 ---
 
@@ -182,3 +178,20 @@ This is the quickest way to see, on **your** hardware, why method 5 is the defau
 - **[Statistics and Measurement](Statistics-and-Measurement)** — the harness and the `Stats_*` surface
 - **[Timer Methods](Timer-Methods)** — backend characteristics
 - **[Benchmarking Guidance](Benchmarking-Guidance)** — turning diagnostics into good measurements
+
+---
+
+## 📆 Changed in v1.4.0
+
+This page documents the **unreleased v1.4.0 candidate**. The latest published
+release is v1.3.0; final v1.4.0 certification is pending. Full detail is in
+**[CHANGELOG.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/CHANGELOG.md)**.
+
+- `OverheadMeasurement_Seconds` accumulated every endpoint read and divided by
+  the requested iteration count, so a failed non-strict read was added as a zero
+  while still counting in the denominator and a degraded host reported a faster
+  figure. It now averages the retained vector and can raise ([#24](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/24)).
+- `OverheadMeasurement_Text` propagated every error; it now renders the
+  no-valid-sample condition as `undefined (...)` ([#24](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/24)).
+- `MeasureOverhead_Samples` exposed no failure evidence and retained fallback
+  cycles; it now reports three outputs and rejects fallback ([#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)).

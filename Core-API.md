@@ -157,22 +157,21 @@ The presentation companion. Two modes:
 
 | Member | Returns |
 |---|---|
-| `MeasureProcedure(Name, [Iterations], [Warmup], [Method], [FailedReadsOut], [LastFailureStatusOut])` | `Double()` |
-| `MeasureBaseline(EmptyProcName, [Iterations], [Warmup], [Method])` | `Double()` |
-| `MeasureOverhead_Samples([Iterations], [Warmup], [Method])` | `Double()` |
+| `MeasureProcedure(Name, [Iterations], [Warmup], [Method], [FailedReadsOut], [LastFailureStatusOut], [RejectedSamplesOut])` | `Double()` |
+| `MeasureBaseline(EmptyProcName, [Iterations], [Warmup], [Method], [FailedReadsOut], [LastFailureStatusOut], [RejectedSamplesOut])` | `Double()` |
+| `MeasureOverhead_Samples([Iterations], [Warmup], [Method], [FailedReadsOut], [LastFailureStatusOut], [RejectedSamplesOut])` | `Double()` |
 | `Stats_Median` · `Stats_Min` · `Stats_Max` · `Stats_Mean` | `Double` |
 | `Stats_Percentile(S, Percent)` · `Stats_StdDev` · `Stats_CoefficientOfVariation` | `Double` |
 | `Stats_IsContaminated(S, [Threshold])` | `Boolean` |
 | `Stats_Count(S)` | `Long` |
 | `Stats_Text(S, [Caption])` | `String` |
 
-> [!NOTE]
-> **v1.4.0 development line.** All three harness members gain a trailing
-> optional `RejectedSamplesOut As Long`. `MeasureBaseline` also gains
-> `FailedReadsOut` and `LastFailureStatusOut`, forwarded from its delegated run,
-> and `MeasureOverhead_Samples` gains all three directly. Every addition is
-> trailing and optional, so the released call shapes above continue to work
-> ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23), [#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27), [#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)).
+> [!IMPORTANT]
+> **Existing callers.** All three evidence outputs are optional and trailing, so
+> every v1.3.0 call shape still compiles. Two behaviours differ: a measured
+> cycle whose requested backend fell back is rejected rather than retained, and
+> the counts read `-1` until the run reaches a publication point. See
+> **[Statistics and Measurement](Statistics-and-Measurement)**.
 
 Full detail: **[Statistics and Measurement](Statistics-and-Measurement)**.
 
@@ -236,12 +235,12 @@ Full detail: **[State Inspection and Debugging](State-Inspection-and-Debugging)*
 | `QPC_FrequencyPerSecond` · `QPC_FrequencyPerSecond_Value` | `String` · `Double` |
 | `QPC_Get_SystemTickInterval` · `Get_SystemTickInterval` | `String` |
 
-> [!NOTE]
-> **v1.4.0 development line.** The two overhead members keep these signatures,
-> but `OverheadMeasurement_Seconds` derives its mean from retained samples only
-> and can now raise `ERR_CPM_MEASURE_NO_VALID_SAMPLES`, where it previously
-> always returned a `Double`. `OverheadMeasurement_Text` renders that condition
-> as `undefined (...)` rather than raising ([#24](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/24)).
+> [!IMPORTANT]
+> **Existing callers.** These signatures are unchanged, but
+> `OverheadMeasurement_Seconds` derives its mean from retained samples only and
+> can raise `ERR_CPM_MEASURE_NO_VALID_SAMPLES` where it previously always
+> returned a `Double`. `OverheadMeasurement_Text` renders that one condition as
+> `undefined (...)` and propagates every other error.
 
 Full detail: **[Diagnostics and Benchmark Helpers](Diagnostics-and-Benchmark-Helpers)**.
 
@@ -338,3 +337,22 @@ Three rules:
 - **[Checkpoint and Reporting](Checkpoint-and-Reporting)** — structured instrumentation
 - **[Strict Mode and Error Behavior](Strict-Mode-and-Error-Behavior)** — failure contracts
 - **[Architecture and Internal Design](Architecture-and-Internal-Design)** — how it works inside
+
+---
+
+## 📆 Changed in v1.4.0
+
+This page documents the **unreleased v1.4.0 candidate**. The latest published
+release is v1.3.0; final v1.4.0 certification is pending. Full detail is in
+**[CHANGELOG.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/CHANGELOG.md)**.
+
+- All three harness members gain trailing optional evidence outputs; no public
+  member is added or removed, and the total remains 44
+  ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23), [#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27), [#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)).
+- Measurement vectors are backend-homogeneous; fallback cycles are rejected
+  ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23)).
+- `OverheadMeasurement_Seconds` derives its mean from retained samples and can
+  raise; `OverheadMeasurement_Text` degrades for that condition only
+  ([#24](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/24)).
+- Workbook qualification escapes apostrophes ([#25](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/25)).
+- Enum documentation corrected to state VBA `Long` semantics ([#26](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/26)).

@@ -45,30 +45,15 @@ Function MeasureProcedure( _
     Optional ByVal WarmupIterations As Long = 3, _
     Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC, _
     Optional ByRef FailedReadsOut As Long, _
-    Optional ByRef LastFailureStatusOut As cPM_ReadStatus) As Double()
+    Optional ByRef LastFailureStatusOut As cPM_ReadStatus, _
+    Optional ByRef RejectedSamplesOut As Long) As Double()
 ```
 
-Runs a named procedure repeatedly and returns every **successful measured**
-elapsed value. In non-strict mode the vector can be shorter than the requested
-iteration count because failed reads are excluded.
-
-> [!NOTE]
-> **v1.4.0 development line.** A trailing optional output is added, and every
-> returned element is measured on the requested backend:
->
-> ```vb
-> Function MeasureProcedure( _
->     ByVal ProcedureName As String, _
->     Optional ByVal Iterations As Long = 30, _
->     Optional ByVal WarmupIterations As Long = 3, _
->     Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC, _
->     Optional ByRef FailedReadsOut As Long, _
->     Optional ByRef LastFailureStatusOut As cPM_ReadStatus, _
->     Optional ByRef RejectedSamplesOut As Long) As Double()
-> ```
->
-> The parameter is trailing and optional, so existing calls are unchanged
-> ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23)).
+Runs a named procedure repeatedly and returns every **retained measured**
+elapsed value. Every element was measured on the backend you requested. The
+vector can be shorter than the requested iteration count, because a cycle whose
+endpoint read failed and a cycle whose requested backend fell back both
+contribute nothing.
 
 ```vb
 Dim cPM As cPerformanceManager
@@ -111,12 +96,10 @@ Microsoft's host API reference is **[Application.Run](https://learn.microsoft.co
 the narrower no-argument `Public Sub` target shape documented here is this
 component's harness contract.
 
-> [!WARNING]
-> Unqualified names are quoted and qualified with `ThisWorkbook`. v1.3.0 does
-> not escape apostrophes in the workbook filename, so on the released version
-> pass an explicitly escaped trusted target such as
-> `'O''Brien.xlsm'!MyWorkload`. Fixed on the v1.4.0 development line, where
-> apostrophes are escaped automatically ([#25](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/25)).
+Unqualified names are quoted and qualified with `ThisWorkbook`, with embedded
+apostrophes escaped, so a host named `O'Brien.xlsm` resolves without help.
+Leading and trailing **spaces** are trimmed from the procedure name; tabs,
+carriage returns and line feeds are not.
 
 Measurement runs on an **isolated worker instance**, so your own session, checkpoints, and run label are never disturbed.
 
@@ -124,42 +107,53 @@ Because that worker is released before the vector is returned, its read outcome
 cannot be reached through `LastReadStatus`. Two optional arguments report it:
 
 ```vb
-Dim S() As Double, Failed As Long, Status As cPM_ReadStatus
-S = cPM.MeasureProcedure("MyWorkload", 30, 3, cPM_MethodQPC, Failed, Status)
+Dim S() As Double
+Dim Failed As Long, Rejected As Long
+Dim Status As cPM_ReadStatus
 
-If Failed > 0 Then
+S = cPM.MeasureProcedure("MyWorkload", 30, 3, cPM_MethodQPC, _
+                         Failed, Status, Rejected)
+
+If Failed < 0 Then
+    Debug.Print "No evidence published - read Err.Number instead."
+ElseIf Rejected > 0 Then
+    Debug.Print Rejected & " cycle(s) fell back and were rejected."
+ElseIf Failed > 0 Then
     Debug.Print Failed & " read(s) failed - inspect status before use."
 End If
 ```
 
+#### Measured-cycle classification
+
+Every measured cycle ends in exactly one of three states.
+
+| State | What happened | Counted in |
+|---|---|---|
+| **Retained** | The requested backend started and the endpoint read succeeded | the returned vector |
+| **Rejected** | The requested backend could not start, so the session fell back to backend 2 | `RejectedSamplesOut` |
+| **Failed** | The backend started, but the endpoint read failed | `FailedReadsOut` |
+
+The two losses are counted separately because their remedies differ. A failed
+read says this host's clock is unreliable; a rejection says this host cannot
+start the backend you asked for.
+
 > [!IMPORTANT]
-> A failed read contributes **no sample**. Storing its zero would make the
-> failure look like the fastest run in the set, so it is excluded instead.
->
-> | Consequence | |
-> |---|---|
-> | `Stats_Count(Samples)` | May be less than `Iterations` |
-> | `Iterations - Stats_Count` | Is the measured-failure count **in v1.3.0**. On the v1.4.0 development line this shortfall also includes rejected cycles — see the versioned equation below |
-> | `FailedReadsOut` | Counts every failed read, warm-up included, so it can exceed the shortfall |
-> | No measured read succeeded | Raises `ERR_CPM_MEASURE_NO_VALID_SAMPLES` |
+> **Existing callers: fallback samples are now rejected.** A cycle that falls
+> back no longer contributes to the vector. On a host that cannot start the
+> requested backend, a non-strict run returns a shorter vector or raises
+> `ERR_CPM_MEASURE_NO_VALID_SAMPLES`, and a rejected cycle does not dispatch
+> the workload — so a procedure with side effects executes fewer times than
+> `Iterations` requested.
 
-#### Sample-count equation by version
-
-A cycle can now end in three states rather than two, so the equation gains a
-term. **v1.3.0**, where a cycle is either retained or its endpoint read failed:
+#### Sample-count equation
 
 ```text
-Iterations = retained samples + measured endpoint failures
+Iterations = Stats_Count(ReturnedVector)
+           + measured endpoint failures
+           + RejectedSamplesOut
 ```
 
-**v1.4.0 development line**, where a cycle whose requested backend fell back is
-rejected as well:
-
-```text
-Iterations = retained samples + measured endpoint failures + rejected samples
-```
-
-Measured endpoint failures are therefore derived rather than published:
+Measured endpoint failures are derived rather than published:
 
 ```text
 measured endpoint failures
@@ -174,10 +168,12 @@ is deliberate: a warm-up read that fails is evidence the host cannot be measured
 reliably, whereas a warm-up fallback determines no returned observation, since
 every measured iteration starts and validates a session of its own.
 
+A failed read still contributes **no sample**. Storing its zero would make the
+failure look like the fastest run in the set.
+
 > [!IMPORTANT]
-> **Non-publication sentinel, v1.4.0 development line.** `FailedReadsOut` and
-> `RejectedSamplesOut` are set to `-1` on entry, before any validation that can
-> raise, and are overwritten only when the run reaches a publication point: a
+> **Existing callers: a negative count means no evidence.** `FailedReadsOut` and
+> `RejectedSamplesOut` are `-1` until the run reaches a publication point — a
 > normal return, or the aggregate `ERR_CPM_MEASURE_NO_VALID_SAMPLES` raise,
 > which publishes before raising.
 >
@@ -187,24 +183,8 @@ every measured iteration starts and validates a session of its own.
 > End If
 > ```
 >
-> A negative count means no evidence exists, not that nothing failed.
-> `LastFailureStatusOut` is meaningful only while the counts are non-negative
-> ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23)).
-
-> [!WARNING]
-> With `StrictMode=False`, a start read may fall back to backend 2 during one
-> iteration while other samples use the requested backend. v1.3.0 therefore
-> does not guarantee a backend-homogeneous vector in that mode. Keep strict mode
-> on for benchmark evidence.
->
-> **Fixed on the v1.4.0 development line** ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23)). The start
-> transaction is captured immediately after `StartTimer`, and a cycle that fell
-> back is rejected rather than retained, so every returned element was measured
-> on the requested backend. Two consequences: a non-strict run on a host that
-> cannot start the requested backend returns a shorter vector or raises, where
-> v1.3.0 returned mixed-backend numbers; and a rejected cycle does not dispatch
-> the workload, so a procedure with side effects executes fewer times than
-> `Iterations` requested.
+> A negative count does not mean nothing failed; it means nothing was recorded.
+> `LastFailureStatusOut` is meaningful only while the counts are non-negative.
 
 ---
 
@@ -215,7 +195,10 @@ Function MeasureBaseline( _
     ByVal EmptyProcedureName As String, _
     Optional ByVal Iterations As Long = 30, _
     Optional ByVal WarmupIterations As Long = 3, _
-    Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC) As Double()
+    Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC, _
+    Optional ByRef FailedReadsOut As Long, _
+    Optional ByRef LastFailureStatusOut As cPM_ReadStatus, _
+    Optional ByRef RejectedSamplesOut As Long) As Double()
 ```
 
 Runs an empty procedure through the **same dispatch path** as a real workload,
@@ -249,66 +232,50 @@ subtracted. Treat that as "not resolved above baseline," not negative runtime.
 > End Sub
 > ```
 
-> [!CAUTION]
-> `MeasureBaseline` delegates to `MeasureProcedure` but does not expose its
-> `FailedReadsOut` or `LastFailureStatusOut` values in v1.3.0. Use strict mode
-> and do not infer "no failures" from the missing metadata.
->
-> **Fixed on the v1.4.0 development line** ([#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27)), which forwards
-> all three outputs from the delegated run:
->
-> ```vb
-> Function MeasureBaseline( _
->     ByVal EmptyProcedureName As String, _
->     Optional ByVal Iterations As Long = 30, _
->     Optional ByVal WarmupIterations As Long = 3, _
->     Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC, _
->     Optional ByRef FailedReadsOut As Long, _
->     Optional ByRef LastFailureStatusOut As cPM_ReadStatus, _
->     Optional ByRef RejectedSamplesOut As Long) As Double()
-> ```
->
-> Check validity before subtracting. A clean 30-sample workload compared against
-> a baseline quietly reduced to 4 samples is not a comparison:
->
-> ```vb
-> Dim WFailed As Long, WRejected As Long, BFailed As Long, BRejected As Long
-> Dim WStatus As cPM_ReadStatus, BStatus As cPM_ReadStatus
->
-> Work = cPM.MeasureProcedure("MyWorkload", 30, 3, cPM_MethodQPC, _
->                             WFailed, WStatus, WRejected)
-> Base = cPM.MeasureBaseline("cPM_BaselineEmpty", 30, 3, cPM_MethodQPC, _
->                            BFailed, BStatus, BRejected)
->
-> 'A negative count means that run published no evidence at all
-> If WFailed < 0 Or BFailed < 0 Then
->     Debug.Print "A run ended before classifying anything - inspect Err, not these counts."
->
-> 'Fallback rejections mean the two vectors came from different clocks
-> ElseIf WRejected > 0 Or BRejected > 0 Then
->     Debug.Print "Backend fallback rejected samples - not a matched pair."
->
-> 'Native read failures degrade both vectors without changing their backend
-> ElseIf WFailed > 0 Or BFailed > 0 Then
->     Debug.Print "Read failures occurred (" & WFailed & " workload, " & _
->                 BFailed & " baseline) - check the status before trusting the medians."
->
-> 'A baseline far shorter than the workload is not a comparable sample
-> ElseIf cPM.Stats_Count(Base) < cPM.Stats_Count(Work) \ 2 Then
->     Debug.Print "Baseline is badly degraded - do not subtract."
->
-> Else
->     Debug.Print "Net: " & (cPM.Stats_Median(Work) - cPM.Stats_Median(Base))
-> End If
-> ```
->
-> `FailedReadsOut` includes warm-up failures, so a small non-zero value does not
-> necessarily mean a measured sample was lost. Treat it as a reason to inspect
-> `LastFailureStatusOut`, not as a count of missing elements.
->
-> Measure the baseline on the same backend as the workload. A baseline rejected
-> for fallback while the workload was not is not a matched pair, however close
-> the medians look.
+`MeasureBaseline` delegates to `MeasureProcedure`, so qualification, isolation,
+classification and failure handling are identical by construction. It forwards
+all three evidence outputs from the delegated run, which is what lets you check
+validity **before** subtracting. A clean 30-sample workload compared against a
+baseline quietly reduced to 4 samples is not a comparison:
+
+```vb
+Dim WFailed As Long, WRejected As Long, BFailed As Long, BRejected As Long
+Dim WStatus As cPM_ReadStatus, BStatus As cPM_ReadStatus
+
+Work = cPM.MeasureProcedure("MyWorkload", 30, 3, cPM_MethodQPC, _
+                            WFailed, WStatus, WRejected)
+Base = cPM.MeasureBaseline("cPM_BaselineEmpty", 30, 3, cPM_MethodQPC, _
+                           BFailed, BStatus, BRejected)
+
+'A negative count means that run published no evidence at all
+If WFailed < 0 Or BFailed < 0 Then
+    Debug.Print "A run ended before classifying anything - inspect Err."
+
+'Fallback rejections mean the two vectors came from different clocks
+ElseIf WRejected > 0 Or BRejected > 0 Then
+    Debug.Print "Backend fallback rejected samples - not a matched pair."
+
+'Native read failures degrade both vectors without changing their backend
+ElseIf WFailed > 0 Or BFailed > 0 Then
+    Debug.Print "Read failures occurred (" & WFailed & " workload, " & _
+                BFailed & " baseline) - check the status first."
+
+'A baseline far shorter than the workload is not a comparable sample
+ElseIf cPM.Stats_Count(Base) < cPM.Stats_Count(Work) \ 2 Then
+    Debug.Print "Baseline is badly degraded - do not subtract."
+
+Else
+    Debug.Print "Net: " & (cPM.Stats_Median(Work) - cPM.Stats_Median(Base))
+End If
+```
+
+`FailedReadsOut` includes warm-up failures, so a small non-zero value does not
+necessarily mean a measured sample was lost. Treat it as a reason to inspect
+`LastFailureStatusOut`, not as a count of missing elements.
+
+Measure the baseline on the same backend as the workload. A baseline rejected
+for fallback while the workload was not is not a matched pair, however close the
+medians look.
 
 ---
 
@@ -318,10 +285,13 @@ subtracted. Treat that as "not resolved above baseline," not negative runtime.
 Function MeasureOverhead_Samples( _
     Optional ByVal Iterations As Long = 1000, _
     Optional ByVal WarmupIterations As Long = 10, _
-    Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC) As Double()
+    Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC, _
+    Optional ByRef FailedReadsOut As Long, _
+    Optional ByRef LastFailureStatusOut As cPM_ReadStatus, _
+    Optional ByRef RejectedSamplesOut As Long) As Double()
 ```
 
-Measures the cost of the timing machinery itself — a near-empty `StartTimer` / `ElapsedSeconds` cycle.
+Measures the cost of the timing machinery itself — a near-empty `StartTimer` / `ElapsedSeconds` cycle. It uses the same three-state classification, the same count equation with cycles in place of iterations, and the same non-publication sentinel as `MeasureProcedure`.
 
 ```vb
 Dim Overhead() As Double
@@ -334,51 +304,33 @@ Debug.Print "Observed empty-cycle floor: " & _
 > [!TIP]
 > **The minimum of this vector is your observed empty-cycle floor**, not the clock's resolution. It contains the start read, the end read, class dispatch and loop overhead. Run this on each target environment before benchmarking anything small. `QPC_Get_SystemTickInterval` is only the reciprocal of the reported QPC frequency; it is not proof of effective VBA measurement resolution.
 
-> [!CAUTION]
-> `MeasureOverhead_Samples` does not expose worker-failure metadata in v1.3.0.
-> Use strict mode for evidence-bearing runs.
->
-> **Fixed on the v1.4.0 development line** ([#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)), which adopts
-> the contract already established for `MeasureProcedure`:
->
-> ```vb
-> Function MeasureOverhead_Samples( _
->     Optional ByVal Iterations As Long = 1000, _
->     Optional ByVal WarmupIterations As Long = 10, _
->     Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC, _
->     Optional ByRef FailedReadsOut As Long, _
->     Optional ByRef LastFailureStatusOut As cPM_ReadStatus, _
->     Optional ByRef RejectedSamplesOut As Long) As Double()
-> ```
->
-> The same versioned count equation applies, with cycles in place of
-> iterations, and the same `-1` non-publication sentinel. A cycle whose
+> [!IMPORTANT]
+> **Existing callers: overhead cycles are classified too.** A cycle whose
 > requested backend fell back is rejected rather than retained, so an overhead
-> figure can no longer describe a different clock than the one asked for:
->
-> ```vb
-> Dim Overhead() As Double, Failed As Long, Rejected As Long
-> Dim Status As cPM_ReadStatus
->
-> Overhead = cPM.MeasureOverhead_Samples(1000, 10, cPM_MethodQPC, _
->                                        Failed, Status, Rejected)
->
-> If Failed < 0 Then
->     Debug.Print "The run published no evidence - read Err, not these counts."
-> ElseIf Rejected > 0 Then
->     Debug.Print Rejected & " cycle(s) fell back - the floor below is not " & _
->                 "the requested backend's."
-> Else
->     Debug.Print "Observed empty-cycle floor: " & _
->                 Format$(cPM.Stats_Min(Overhead), "0.000000000") & " s"
-> End If
-> ```
->
-> On a host that cannot start the requested backend, a non-strict run now
-> returns a shorter vector or raises `ERR_CPM_MEASURE_NO_VALID_SAMPLES`, where
-> v1.3.0 returned method-2 numbers. That raise is not new — the routine already
-> raised it when nothing survived — but "nothing survived" now includes
-> all-fallback rejection.
+> figure can no longer describe a different clock than the one asked for. On a
+> host that cannot start the requested backend, a non-strict run returns a
+> shorter vector or raises `ERR_CPM_MEASURE_NO_VALID_SAMPLES`.
+
+Check the evidence before reading the floor. A rejected cycle means the floor
+below was not measured on the backend you requested:
+
+```vb
+Dim Overhead() As Double, Failed As Long, Rejected As Long
+Dim Status As cPM_ReadStatus
+
+Overhead = cPM.MeasureOverhead_Samples(1000, 10, cPM_MethodQPC, _
+                                       Failed, Status, Rejected)
+
+If Failed < 0 Then
+    Debug.Print "The run published no evidence - read Err, not these counts."
+ElseIf Rejected > 0 Then
+    Debug.Print Rejected & " cycle(s) fell back - the floor is not the " & _
+                "requested backend's."
+Else
+    Debug.Print "Observed empty-cycle floor: " & _
+                Format$(cPM.Stats_Min(Overhead), "0.000000000") & " s"
+End If
+```
 
 ---
 
@@ -534,27 +486,21 @@ Any error raised by the measured procedure itself propagates to the caller after
 
 ## Relationship to `OverheadMeasurement_*`
 
-The older `OverheadMeasurement_Seconds` and `OverheadMeasurement_Text` members remain and return the **arithmetic mean only**.
+The older `OverheadMeasurement_Seconds` and `OverheadMeasurement_Text` members
+remain and return the **arithmetic mean only**. `OverheadMeasurement_Seconds`
+delegates to `MeasureOverhead_Samples` and averages the retained vector, so the
+mean is computed over what actually survived rather than over the requested
+iteration count.
 
-> [!NOTE]
-> **v1.4.0 development line** ([#24](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/24)). Their signatures are
-> unchanged, but the mean is no longer computed the same way.
+> [!IMPORTANT]
+> **Existing callers: the numeric helper can now raise.**
+> `OverheadMeasurement_Seconds` previously always returned a `Double`. It raises
+> `ERR_CPM_MEASURE_NO_VALID_SAMPLES` when no cycle survives.
 >
-> In v1.3.0 every endpoint read was accumulated into a running total and divided
-> by the requested iteration count. A failed non-strict read returns zero, so it
-> was added as a zero and still counted in the denominator, pulling the mean
-> down by the proportion of reads that failed and making a degraded host look
-> faster. A start fallback was retained on the same path, so the number could
-> describe backend 2 while claiming to describe the requested backend.
->
-> `OverheadMeasurement_Seconds` now delegates to `MeasureOverhead_Samples` and
-> averages only the retained vector. It previously always returned a `Double`;
-> it can now raise `ERR_CPM_MEASURE_NO_VALID_SAMPLES` when no cycle survives.
->
-> `OverheadMeasurement_Text` renders that one condition as
-> `undefined (<original description>)`, carrying the description through so an
-> all-fallback run reads differently from an all-failed one, and propagates
-> every other error unchanged.
+> `OverheadMeasurement_Text` traps **only** that condition and renders
+> `undefined (<original description>)`, so an all-fallback run reads differently
+> from an all-failed one. Every other error propagates unchanged: an invalid
+> argument is not an undefined measurement.
 
 They are retained for continuity. For new work prefer:
 
@@ -573,3 +519,25 @@ distribution and a dispersion heuristic.
 - **[Timer Methods](Timer-Methods)** — choosing a backend and its resolution limits
 - **[Diagnostics and Benchmark Helpers](Diagnostics-and-Benchmark-Helpers)** — QPC frequency and tick interval
 - **[Testing and Validation](Testing-and-Validation)** — how these routines are verified
+
+---
+
+## 📆 Changed in v1.4.0
+
+This page documents the **unreleased v1.4.0 candidate**. The latest published
+release is v1.3.0; final v1.4.0 certification is pending. The authoritative
+ledger is **[CHANGELOG.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/CHANGELOG.md)**.
+
+| Area | v1.3.0 | v1.4.0 |
+|---|---|---|
+| Vector homogeneity | A non-strict start fallback was retained, so one vector could mix backends | A fallback cycle is rejected; every retained element used the requested backend ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23)) |
+| Evidence outputs | `MeasureProcedure` only, two outputs | All three harness members, three outputs each ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23), [#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27), [#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)) |
+| Count equation | Two terms | Three terms, adding rejections |
+| Unpublished evidence | Outputs read `0`, indistinguishable from a clean run | Outputs read `-1` until a publication point ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23)) |
+| Workbook qualification | Apostrophes unescaped | Escaped; outer spaces trimmed ([#25](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/25)) |
+| Legacy overhead mean | Failed reads added as zeros, denominator unchanged | Mean of retained samples; can raise ([#24](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/24)) |
+| Legacy overhead text | Propagated every error | Renders `undefined (...)` for the no-valid-sample condition only ([#24](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/24)) |
+
+The v1.3.0 behaviour above is historical. Sections marked **Existing callers**
+in the text are the changes that can alter what working code does.
+

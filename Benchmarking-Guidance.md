@@ -115,14 +115,12 @@ If your workload is at the same scale, instrument cost can dominate the result. 
 >
 > Baseline subtraction is an estimate, not a guarantee of an intrinsic cost.
 > Near the floor it can be zero or negative; report that as unresolved rather
-> than clamping it into a positive result. In v1.3.0, `MeasureBaseline` also
-> lacks the worker-failure metadata outputs available on `MeasureProcedure`, so
-> a baseline quietly degraded by failed reads cannot be told from a clean one.
+> than clamping it into a positive result.
 >
-> **Fixed on the v1.4.0 development line** ([#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27)):
 > `MeasureBaseline` forwards `FailedReadsOut`, `LastFailureStatusOut` and
-> `RejectedSamplesOut` from its delegated run, so validity can be checked before
-> the medians are subtracted.
+> `RejectedSamplesOut` from its delegated run, so check validity before
+> subtracting: a baseline quietly degraded by failed reads or rejected for
+> backend fallback is not a matched pair, however close the medians look.
 
 ---
 

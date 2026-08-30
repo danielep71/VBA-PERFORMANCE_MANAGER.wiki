@@ -92,15 +92,28 @@ Public Sub Example_Benchmark()
     Dim cPM As cPerformanceManager
     Dim S() As Double
     Dim FailedReads As Long
+    Dim Rejected As Long
     Dim LastFailure As cPM_ReadStatus
 
     Set cPM = New cPerformanceManager
 
     S = cPM.MeasureProcedure("Workload_WriteRange", 30, 3, _
-                             cPM_MethodQPC, FailedReads, LastFailure)
+                             cPM_MethodQPC, FailedReads, LastFailure, Rejected)
     Debug.Print cPM.Stats_Text(S, "Write 10k cells")
-    Debug.Print "Failed reads=" & FailedReads & _
-                "; last status=" & LastFailure
+
+    'A negative count means the run ended before classifying anything, so
+    'nothing was published and Err carried the diagnosis instead
+    If FailedReads < 0 Then
+        Debug.Print ">>> No evidence published for this run."
+    Else
+        Debug.Print "Failed reads=" & FailedReads & _
+                    "; rejected for fallback=" & Rejected & _
+                    "; last status=" & LastFailure
+        If Rejected > 0 Then
+            Debug.Print ">>> Some cycles fell back; this host may not start " & _
+                        "the requested backend."
+        End If
+    End If
 
     If cPM.Stats_IsContaminated(S) Then
         Debug.Print ">>> High relative spread. Inspect conditions and repeat."
