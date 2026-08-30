@@ -142,10 +142,9 @@ Consequences:
 
 > [!WARNING]
 > v1.3.0 does not escape apostrophes when it constructs an unqualified
-> workbook-qualified target. Until
-> [#25](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/25) is
-> fixed, pass an explicitly escaped target such as
-> `'O''Brien.xlsm'!ProcedureName`.
+> workbook-qualified target. On the released version, pass an explicitly escaped
+> target such as `'O''Brien.xlsm'!ProcedureName`. Fixed on the v1.4.0
+> development line ([#25](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/25)).
 
 > [!CAUTION]
 > `MeasureProcedure` executes the name it is given. A name taken from an
@@ -282,10 +281,15 @@ scope from re-entrant code.
 
 In v1.3.0, a non-strict worker can fall back to backend 2 when an individual
 start read fails. Other iterations can still use the requested backend, so one
-returned vector is not guaranteed to be backend-homogeneous
-([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23)).
+returned vector is not guaranteed to be backend-homogeneous.
 
-Use `StrictMode=True` for evidence-bearing benchmarks until this is enforced.
+Use `StrictMode=True` for evidence-bearing benchmarks on the released version.
+
+**Fixed on the v1.4.0 development line** ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23)). A cycle that
+fell back is rejected rather than retained and counted in `RejectedSamplesOut`,
+so every returned element was measured on the requested backend. A rejected
+cycle does not dispatch the workload, so a procedure with side effects executes
+fewer times than requested.
 
 ---
 
@@ -296,10 +300,14 @@ the isolated worker is destroyed before return. The caller's own
 `LastReadStatus` does not describe those worker reads.
 
 `MeasureBaseline` and `MeasureOverhead_Samples` do not expose equivalent
-metadata in v1.3.0
-([#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27),
-[#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)). Use
-strict mode and do not interpret missing metadata as proof of zero failures.
+metadata in v1.3.0. Use strict mode and do not interpret missing metadata as
+proof of zero failures.
+
+`MeasureBaseline` is **fixed on the v1.4.0 development line**
+([#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27)), forwarding `FailedReadsOut`,
+`LastFailureStatusOut` and `RejectedSamplesOut` from its delegated run.
+`MeasureOverhead_Samples` remains outstanding
+([#28](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/28)).
 
 ---
 

@@ -52,6 +52,24 @@ Runs a named procedure repeatedly and returns every **successful measured**
 elapsed value. In non-strict mode the vector can be shorter than the requested
 iteration count because failed reads are excluded.
 
+> [!NOTE]
+> **v1.4.0 development line.** A trailing optional output is added, and every
+> returned element is measured on the requested backend:
+>
+> ```vb
+> Function MeasureProcedure( _
+>     ByVal ProcedureName As String, _
+>     Optional ByVal Iterations As Long = 30, _
+>     Optional ByVal WarmupIterations As Long = 3, _
+>     Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC, _
+>     Optional ByRef FailedReadsOut As Long, _
+>     Optional ByRef LastFailureStatusOut As cPM_ReadStatus, _
+>     Optional ByRef RejectedSamplesOut As Long) As Double()
+> ```
+>
+> The parameter is trailing and optional, so existing calls are unchanged
+> ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23)).
+
 ```vb
 Dim cPM As cPerformanceManager
 Dim S() As Double
@@ -95,10 +113,10 @@ component's harness contract.
 
 > [!WARNING]
 > Unqualified names are quoted and qualified with `ThisWorkbook`. v1.3.0 does
-> not escape apostrophes in the workbook filename; until
-> [#25](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/25) is
-> fixed, pass an explicitly escaped trusted target such as
-> `'O''Brien.xlsm'!MyWorkload`.
+> not escape apostrophes in the workbook filename, so on the released version
+> pass an explicitly escaped trusted target such as
+> `'O''Brien.xlsm'!MyWorkload`. Fixed on the v1.4.0 development line, where
+> apostrophes are escaped automatically ([#25](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/25)).
 
 Measurement runs on an **isolated worker instance**, so your own session, checkpoints, and run label are never disturbed.
 
@@ -125,12 +143,68 @@ End If
 > | `FailedReadsOut` | Counts every failed read, warm-up included, so it can exceed the shortfall |
 > | No measured read succeeded | Raises `ERR_CPM_MEASURE_NO_VALID_SAMPLES` |
 
+#### Sample-count equation by version
+
+A cycle can now end in three states rather than two, so the equation gains a
+term. **v1.3.0**, where a cycle is either retained or its endpoint read failed:
+
+```text
+Iterations = retained samples + measured endpoint failures
+```
+
+**v1.4.0 development line**, where a cycle whose requested backend fell back is
+rejected as well:
+
+```text
+Iterations = retained samples + measured endpoint failures + rejected samples
+```
+
+Measured endpoint failures are therefore derived rather than published:
+
+```text
+measured endpoint failures
+  = Iterations
+  - Stats_Count(ReturnedVector)
+  - RejectedSamplesOut
+```
+
+`FailedReadsOut` can exceed that derived count, because it includes warm-up
+endpoint failures. `RejectedSamplesOut` excludes warm-up fallback. The asymmetry
+is deliberate: a warm-up read that fails is evidence the host cannot be measured
+reliably, whereas a warm-up fallback determines no returned observation, since
+every measured iteration starts and validates a session of its own.
+
+> [!IMPORTANT]
+> **Non-publication sentinel, v1.4.0 development line.** `FailedReadsOut` and
+> `RejectedSamplesOut` are set to `-1` on entry, before any validation that can
+> raise, and are overwritten only when the run reaches a publication point: a
+> normal return, or the aggregate `ERR_CPM_MEASURE_NO_VALID_SAMPLES` raise,
+> which publishes before raising.
+>
+> ```vb
+> If FailedReadsOut < 0 Then
+>     'This run published nothing. Read Err.Number instead.
+> End If
+> ```
+>
+> A negative count means no evidence exists, not that nothing failed.
+> `LastFailureStatusOut` is meaningful only while the counts are non-negative
+> ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23)).
+
 > [!WARNING]
 > With `StrictMode=False`, a start read may fall back to backend 2 during one
 > iteration while other samples use the requested backend. v1.3.0 therefore
-> does not guarantee a backend-homogeneous vector in that mode
-> ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23)).
-> Keep strict mode on for benchmark evidence.
+> does not guarantee a backend-homogeneous vector in that mode. Keep strict mode
+> on for benchmark evidence.
+>
+> **Fixed on the v1.4.0 development line** ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23)). The start
+> transaction is captured immediately after `StartTimer`, and a cycle that fell
+> back is rejected rather than retained, so every returned element was measured
+> on the requested backend. Two consequences: a non-strict run on a host that
+> cannot start the requested backend returns a shorter vector or raises, where
+> v1.3.0 returned mixed-backend numbers; and a rejected cycle does not dispatch
+> the workload, so a procedure with side effects executes fewer times than
+> `Iterations` requested.
 
 ---
 
@@ -177,9 +251,47 @@ subtracted. Treat that as "not resolved above baseline," not negative runtime.
 
 > [!CAUTION]
 > `MeasureBaseline` delegates to `MeasureProcedure` but does not expose its
-> `FailedReadsOut` or `LastFailureStatusOut` values in v1.3.0
-> ([#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27)).
-> Use strict mode and do not infer "no failures" from the missing metadata.
+> `FailedReadsOut` or `LastFailureStatusOut` values in v1.3.0. Use strict mode
+> and do not infer "no failures" from the missing metadata.
+>
+> **Fixed on the v1.4.0 development line** ([#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27)), which forwards
+> all three outputs from the delegated run:
+>
+> ```vb
+> Function MeasureBaseline( _
+>     ByVal EmptyProcedureName As String, _
+>     Optional ByVal Iterations As Long = 30, _
+>     Optional ByVal WarmupIterations As Long = 3, _
+>     Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC, _
+>     Optional ByRef FailedReadsOut As Long, _
+>     Optional ByRef LastFailureStatusOut As cPM_ReadStatus, _
+>     Optional ByRef RejectedSamplesOut As Long) As Double()
+> ```
+>
+> Check validity before subtracting. A clean 30-sample workload compared against
+> a baseline quietly reduced to 4 samples is not a comparison:
+>
+> ```vb
+> Dim WFailed As Long, WRejected As Long, BFailed As Long, BRejected As Long
+> Dim WStatus As cPM_ReadStatus, BStatus As cPM_ReadStatus
+>
+> Work = cPM.MeasureProcedure("MyWorkload", 30, 3, cPM_MethodQPC, _
+>                             WFailed, WStatus, WRejected)
+> Base = cPM.MeasureBaseline("cPM_BaselineEmpty", 30, 3, cPM_MethodQPC, _
+>                            BFailed, BStatus, BRejected)
+>
+> If WRejected > 0 Or BRejected > 0 Then
+>     Debug.Print "Backend fallback rejected samples - not a matched pair."
+> ElseIf cPM.Stats_Count(Base) < cPM.Stats_Count(Work) \ 2 Then
+>     Debug.Print "Baseline is badly degraded - do not subtract."
+> Else
+>     Debug.Print "Net: " & (cPM.Stats_Median(Work) - cPM.Stats_Median(Base))
+> End If
+> ```
+>
+> Measure the baseline on the same backend as the workload. A baseline rejected
+> for fallback while the workload was not is not a matched pair, however close
+> the medians look.
 
 ---
 

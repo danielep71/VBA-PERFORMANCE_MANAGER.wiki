@@ -159,6 +159,13 @@ The presentation companion. Two modes:
 |---|---|
 | `MeasureProcedure(Name, [Iterations], [Warmup], [Method], [FailedReadsOut], [LastFailureStatusOut])` | `Double()` |
 | `MeasureBaseline(EmptyProcName, [Iterations], [Warmup], [Method])` | `Double()` |
+
+> [!NOTE]
+> **v1.4.0 development line.** Both harness members gain a trailing optional
+> `RejectedSamplesOut As Long`, and `MeasureBaseline` gains `FailedReadsOut` and
+> `LastFailureStatusOut`, forwarded from its delegated run. All are trailing and
+> optional, so the released call shapes above continue to work
+> ([#23](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/23), [#27](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/27)).
 | `MeasureOverhead_Samples([Iterations], [Warmup], [Method])` | `Double()` |
 | `Stats_Median` · `Stats_Min` · `Stats_Max` · `Stats_Mean` | `Double` |
 | `Stats_Percentile(S, Percent)` · `Stats_StdDev` · `Stats_CoefficientOfVariation` | `Double` |
