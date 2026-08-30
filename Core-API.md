@@ -15,7 +15,7 @@
 ## 🎛️ Named values
 
 Backends, pause strategies and error numbers are all selectable by name. The
-values are unchanged, so `StartTimer 5` and `StartTimer cPM_MethodQPC` are
+values are the same, so `StartTimer 5` and `StartTimer cPM_MethodQPC` are
 identical.
 
 | Enum | Covers |
@@ -174,13 +174,6 @@ The presentation companion. Two modes:
 > **[Statistics and Measurement](Statistics-and-Measurement)**.
 
 Full detail: **[Statistics and Measurement](Statistics-and-Measurement)**.
-
-> [!NOTE]
-> Only `MeasureProcedure` exposes `FailedReadsOut` and
-> `LastFailureStatusOut`. In v1.3.0, `MeasureBaseline` and
-> `MeasureOverhead_Samples` return vectors without equivalent worker-failure
-> metadata; use strict mode for benchmark evidence and see
-> **[Known Limitations](Known-Limitations)**.
 
 </details>
 

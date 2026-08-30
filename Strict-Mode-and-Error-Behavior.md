@@ -76,10 +76,15 @@ The measurement harness propagates it: `MeasureProcedure`, its
 worker and mirror the caller's policy onto it, so a strict caller gets a strict
 measurement.
 
-> [!WARNING]
-> In v1.3.0 a non-strict start fallback can make a returned harness vector mix
-> the requested backend with backend 2. Use strict mode for benchmark evidence
-> until backend-homogeneous vectors are enforced.
+> [!IMPORTANT]
+> A non-strict start fallback no longer contaminates a harness vector: the cycle
+> is rejected and counted in `RejectedSamplesOut`, so every retained element used
+> the requested backend.
+>
+> The cost is samples. On a host that cannot start the requested backend, a
+> non-strict run returns a shorter vector, or raises
+> `ERR_CPM_MEASURE_NO_VALID_SAMPLES` when nothing survives, and a rejected cycle
+> does not dispatch the workload. Strict mode fails fast instead.
 
 ---
 

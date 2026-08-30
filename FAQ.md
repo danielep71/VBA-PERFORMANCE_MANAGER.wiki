@@ -236,9 +236,11 @@ That is the 1.2.0 fix. `Checkpoint` no longer overwrites the cached `T2` and `ET
 <br>
 
 The harness times on an isolated worker. The caller's `LastReadStatus` describes
-the caller's own latest read, not that worker. `MeasureProcedure` exposes worker
-evidence through `FailedReadsOut` and `LastFailureStatusOut`. In v1.3.0,
-`MeasureBaseline` and `MeasureOverhead_Samples` do not expose equivalent outputs.
+the caller's own latest read, not that worker. All three harness members — `MeasureProcedure`,
+`MeasureBaseline` and `MeasureOverhead_Samples` — expose worker evidence through
+`FailedReadsOut`, `LastFailureStatusOut` and `RejectedSamplesOut`. A negative
+count means the run ended before classifying anything, so nothing was published
+and `Err` carries the diagnosis.
 
 </details>
 

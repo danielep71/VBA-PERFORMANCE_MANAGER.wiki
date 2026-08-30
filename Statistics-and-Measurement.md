@@ -540,4 +540,3 @@ ledger is **[CHANGELOG.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER
 
 The v1.3.0 behaviour above is historical. Sections marked **Existing callers**
 in the text are the changes that can alter what working code does.
-

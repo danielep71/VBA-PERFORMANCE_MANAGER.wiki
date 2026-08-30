@@ -138,10 +138,13 @@ End Sub
 
 > [!NOTE]
 > `LastReadStatus` belongs to the caller instance. The measurement harness uses
-> an isolated worker, so `MeasureProcedure` reports worker failures through
-> `FailedReadsOut` and `LastFailureStatusOut`; it deliberately does not overwrite
-> the caller's status. `MeasureBaseline` and `MeasureOverhead_Samples` do not yet
-> expose equivalent worker-failure outputs.
+> an isolated worker, so all three harness members report worker failures through
+> `FailedReadsOut`, `LastFailureStatusOut` and `RejectedSamplesOut`; they
+> deliberately do not overwrite the caller's status.
+>
+> `LastReadStatus` is also per-operation and reset by each read, so a start
+> fallback is gone once `ElapsedSeconds` runs. `ActiveMethodID` is the durable
+> backend indicator: compare it against the backend you requested.
 
 ---
 
