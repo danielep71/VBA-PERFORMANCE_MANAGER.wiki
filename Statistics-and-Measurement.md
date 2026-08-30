@@ -477,7 +477,7 @@ End If
 | Coefficient of variation undefined because mean is not positive | `ERR_CPM_STATS_UNDEFINED_CV` |
 | Negative contamination threshold | `ERR_CPM_STATS_BAD_CV_THRESHOLD` |
 | Blank baseline procedure name | `ERR_CPM_MEASURE_NO_BASELINE` |
-| No valid measured endpoint read | `ERR_CPM_MEASURE_NO_VALID_SAMPLES` |
+| No measured sample retained — every cycle failed or was rejected | `ERR_CPM_MEASURE_NO_VALID_SAMPLES` |
 | Negative or non-finite observation | `ERR_CPM_STATS_OUT_OF_DOMAIN` |
 
 Any error raised by the measured procedure itself propagates to the caller after the worker instance has been cleaned up.
