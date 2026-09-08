@@ -6,7 +6,7 @@
 
 [![Files](https://img.shields.io/badge/Files-2_Required-217346?style=flat-square)](#-required-files)
 [![References](https://img.shields.io/badge/References-None-00599C?style=flat-square)](#-requirements)
-[![Import order](https://img.shields.io/badge/Import_Order-Module_First-d97706?style=flat-square)](#-import-order-matters)
+[![Import order](https://img.shields.io/badge/Import_Order-Module_First-d97706?style=flat-square)](#%EF%B8%8F-import-order-matters)
 [![Version](https://img.shields.io/badge/Release-1.4.0-6f42c1?style=flat-square)](Version-History)
 
 </div>

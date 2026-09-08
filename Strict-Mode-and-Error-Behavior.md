@@ -4,7 +4,7 @@
 
 <div align="center">
 
-[![Default](https://img.shields.io/badge/Default-True-2ea44f?style=flat-square)](#-the-property)
+[![Default](https://img.shields.io/badge/Default-True-2ea44f?style=flat-square)](#%EF%B8%8F-the-property)
 [![Scope](https://img.shields.io/badge/Scope-Per_Instance-00599C?style=flat-square)](#-scope-and-inheritance)
 [![Reference](https://img.shields.io/badge/Full_Reference-Error_Numbers-d97706?style=flat-square)](Error-Handling-and-Strict-Mode)
 

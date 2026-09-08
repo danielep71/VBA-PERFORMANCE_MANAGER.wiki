@@ -20,14 +20,14 @@
 
 | # | Pattern |
 |:-:|---|
-| 1 | [Basic timing](#-1-basic-timing) |
+| 1 | [Basic timing](#%EF%B8%8F-1-basic-timing) |
 | 2 | [Number and string from one measurement](#-2-number-and-string-from-one-measurement) |
 | 3 | [Benchmark with statistics](#-3-benchmark-with-statistics) |
-| 4 | [Compare two implementations](#-4-compare-two-implementations) |
+| 4 | [Compare two implementations](#%EF%B8%8F-4-compare-two-implementations) |
 | 5 | [Structured checkpoints](#-5-structured-checkpoints) |
 | 6 | [Performance only, no timing](#-6-performance-only-no-timing) |
 | 7 | [Benchmark with suppression](#-7-benchmark-with-suppression) |
-| 8 | [Strict and non-strict behaviour](#-8-strict-and-non-strict-behaviour) |
+| 8 | [Strict and non-strict behaviour](#%EF%B8%8F-8-strict-and-non-strict-behaviour) |
 | 9 | [The safe cleanup pattern](#-9-the-safe-cleanup-pattern) |
 
 ---

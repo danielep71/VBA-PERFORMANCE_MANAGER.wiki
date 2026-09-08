@@ -6,7 +6,7 @@
 
 [![Platform](https://img.shields.io/badge/Platform-Windows_Only-d73a49?style=flat-square)](#-windows-only)
 [![Floor](https://img.shields.io/badge/Small_Workloads-Hard-d97706?style=flat-square)](#-very-small-workloads-remain-hard)
-[![Pause](https://img.shields.io/badge/Pause-Not_a_Scheduler-8A2BE2?style=flat-square)](#-pause-is-a-utility-not-a-scheduler)
+[![Pause](https://img.shields.io/badge/Pause-Not_a_Scheduler-8A2BE2?style=flat-square)](#%EF%B8%8F-pause-is-a-utility-not-a-scheduler)
 
 </div>
 

@@ -6,7 +6,7 @@
 
 [![Constants](https://img.shields.io/badge/Error_Values-30_Named-217346?style=flat-square)](#-complete-error-number-reference)
 [![Magic numbers](https://img.shields.io/badge/Magic_Numbers-Zero-2ea44f?style=flat-square)](#-complete-error-number-reference)
-[![Default](https://img.shields.io/badge/StrictMode-True_by_default-d97706?style=flat-square)](#-what-strictmode-controls)
+[![Default](https://img.shields.io/badge/StrictMode-True_by_default-d97706?style=flat-square)](#%EF%B8%8F-what-strictmode-controls)
 
 </div>
 

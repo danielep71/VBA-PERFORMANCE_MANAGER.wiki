@@ -4,8 +4,8 @@
 
 <div align="center">
 
-[![Cases](https://img.shields.io/badge/Cases-80-217346?style=flat-square)](#-what-the-suite-covers)
-[![Assertions](https://img.shields.io/badge/Assertions-643-d97706?style=flat-square)](#-what-the-suite-covers)
+[![Cases](https://img.shields.io/badge/Cases-80-217346?style=flat-square)](#%EF%B8%8F-what-the-suite-covers)
+[![Assertions](https://img.shields.io/badge/Assertions-643-d97706?style=flat-square)](#%EF%B8%8F-what-the-suite-covers)
 [![Helpers](https://img.shields.io/badge/Assertion_Helpers-8-00599C?style=flat-square)](#-the-assertion-library)
 [![Log](https://img.shields.io/badge/Output-Worksheet_Log-0f766e?style=flat-square)](#-output)
 

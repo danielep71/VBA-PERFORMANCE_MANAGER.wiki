@@ -5,7 +5,7 @@
 <div align="center">
 
 [![Layers](https://img.shields.io/badge/Internal_Layers-11-217346?style=flat-square)](#-internal-layers)
-[![Dispatch](https://img.shields.io/badge/Backend_Dispatch-Single_Site-00599C?style=flat-square)](#-single-site-backend-dispatch)
+[![Dispatch](https://img.shields.io/badge/Backend_Dispatch-Single_Site-00599C?style=flat-square)](#%EF%B8%8F-single-site-backend-dispatch)
 [![Errors](https://img.shields.io/badge/Named_Errors-30-0f766e?style=flat-square)](#-error-number-allocation)
 
 </div>

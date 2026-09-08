@@ -109,7 +109,7 @@ Set cPM = Nothing
 ```
 
 The shape is intentionally compact; production code should route cleanup
-through the **[safe lifecycle](Quick-start#-the-pattern-to-memorise)**.
+through the **[safe lifecycle](Quick-start#%EF%B8%8F-the-pattern-to-memorise)**.
 
 For anything you intend to draw conclusions from, measure repeatedly:
 

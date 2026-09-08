@@ -4,8 +4,8 @@
 
 <div align="center">
 
-[![Helpers](https://img.shields.io/badge/Helpers-6-217346?style=flat-square)](#-timer-environment-diagnostics)
-[![Overhead](https://img.shields.io/badge/Overhead-Mean_and_Distribution-0f766e?style=flat-square)](#-measurement-overhead)
+[![Helpers](https://img.shields.io/badge/Helpers-6-217346?style=flat-square)](#%EF%B8%8F-timer-environment-diagnostics)
+[![Overhead](https://img.shields.io/badge/Overhead-Mean_and_Distribution-0f766e?style=flat-square)](#%EF%B8%8F-measurement-overhead)
 [![Prefer](https://img.shields.io/badge/Prefer-Stats__Text-c2185b?style=flat-square)](Statistics-and-Measurement)
 
 </div>

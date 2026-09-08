@@ -4,8 +4,8 @@
 
 <div align="center">
 
-[![Pause](https://img.shields.io/badge/Pause-4_Strategies-217346?style=flat-square)](#-pause)
-[![Cap](https://img.shields.io/badge/Pause_Cap-3600_s-d97706?style=flat-square)](#-pause)
+[![Pause](https://img.shields.io/badge/Pause-4_Strategies-217346?style=flat-square)](#%EF%B8%8F-pause)
+[![Cap](https://img.shields.io/badge/Pause_Cap-3600_s-d97706?style=flat-square)](#%EF%B8%8F-pause)
 [![Cleanup](https://img.shields.io/badge/Cleanup-ResetEnvironment-2ea44f?style=flat-square)](#-resetenvironment)
 
 </div>
