@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[![Version](https://img.shields.io/badge/Version-1.3.0-4c1d95?style=flat-square)](Version-History)
+[![Version](https://img.shields.io/badge/Version-1.4.0-4c1d95?style=flat-square)](Version-History)
 [![Files](https://img.shields.io/badge/Files-2_Required-217346?style=flat-square)](Installation-and-Import)
 [![Backend](https://img.shields.io/badge/Use-Method_5-c2185b?style=flat-square)](Timer-Methods)
 
@@ -276,13 +276,18 @@ No. It is a utility for demos, tests and simple waits. Sub-millisecond waits are
 ## 🔄 Versions
 
 <details>
-<summary><strong>What changes matter when upgrading to 1.3.0?</strong></summary>
+<summary><strong>What changes matter when upgrading to 1.4.0?</strong></summary>
 
 <br>
 
 Import the companion module before the class, keep strict mode enabled for
 benchmark evidence, and treat the new read-status and measurement-failure
-outputs as part of the result. Earlier 1.2.0 behavior changes still apply:
+outputs as part of the result. All three harnesses now expose failed-read,
+last-failure-status and rejection evidence; a negative count means evidence was
+not published. Start-fallback cycles are rejected, and a rejected measured
+procedure cycle does not dispatch the workload. The legacy overhead numeric
+helper can raise when nothing survives; its text helper renders that condition
+as `undefined (...)`. Earlier 1.2.0 behavior changes still apply:
 `Checkpoint` no longer updates `T2` / `ET`. Review the
 **[upgrade notes](Installation-and-Import#-upgrading-safely)**.
 

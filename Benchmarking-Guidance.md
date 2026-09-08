@@ -4,7 +4,7 @@
 
 <div align="center">
 
-[![Report](https://img.shields.io/badge/Report-Median_and_Min-0f766e?style=flat-square)](#-2-report-the-median-and-the-minimum)
+[![Report](https://img.shields.io/badge/Report-Median_and_Min-0f766e?style=flat-square)](#-2-report-a-distribution-not-one-average)
 [![Repeat](https://img.shields.io/badge/Never-Trust_One_Run-d73a49?style=flat-square)](#-1-never-conclude-from-a-single-run)
 [![Backend](https://img.shields.io/badge/Backend-QPC-c2185b?style=flat-square)](Timer-Methods)
 

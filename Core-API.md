@@ -6,7 +6,7 @@
 
 [![Members](https://img.shields.io/badge/Public_Members-44-217346?style=flat-square)](#-full-public-surface)
 [![Model](https://img.shields.io/badge/Model-Session_Bound-00599C?style=flat-square)](#-the-session-model)
-[![Version](https://img.shields.io/badge/Release-1.3.0-6f42c1?style=flat-square)](Version-History)
+[![Version](https://img.shields.io/badge/Release-1.4.0-6f42c1?style=flat-square)](Version-History)
 
 </div>
 
@@ -335,8 +335,10 @@ Three rules:
 
 ## 📆 Changed in v1.4.0
 
-This page documents the **unreleased v1.4.0 candidate**. The latest published
-release is v1.3.0; final v1.4.0 certification is pending. Full detail is in
+This page documents the **released v1.4.0 contract**, certified on the stated
+64-bit Excel host. Real Office 32-bit execution remains unverified. See
+**[published evidence](Testing-and-Validation#-what-the-published-evidence-proves)**.
+Full change detail is in
 **[CHANGELOG.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/CHANGELOG.md)**.
 
 - All three harness members gain trailing optional evidence outputs; no public

@@ -56,13 +56,17 @@ rather than fixed because the correct answer is to use backend 5.
 If a suppression scope begins with no workbook, the baseline is **unknown** — a
 distinct state from "the baseline was Automatic". The manager will not guess:
 
-- the flag is exempted for the life of the scope;
+- the manager records a Calculation exemption;
 - `TW_CalculationExempted` reports the exemption;
 - a strict participant causes `TW_Turn_OFF` to raise.
 
-No lazy capture occurs if a workbook opens mid-scope, because that would apply a
-baseline the scope never observed, and nothing reapplies aggregate state on
-workbook lifecycle events.
+**Open defect — [#33](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/33):**
+the apply guard does not check the recorded exemption flag. A later manager
+operation can re-enter Calculation handling if its other conditions are met.
+Do not treat the flag as proof that Calculation will remain untouched for the
+whole scope. Keep the workbook set stable and end the scope explicitly before
+changing host lifecycle. The sticky-exemption correction and deterministic
+lifecycle coverage are planned for v1.4.1, not shipped in v1.4.0.
 
 ---
 
@@ -79,9 +83,10 @@ for backend 2.
 
 > [!NOTE]
 > This is a materially smaller untested surface than the whole branch, but it is
-> not zero. Treat 32-bit as **supported by construction and by shared
-> arithmetic, not execution-certified**, until a release states otherwise in its
-> provenance block.
+> not zero. The source retains **32-bit compatibility branches, not real
+> 32-bit execution certification**. v1.4.0 shipped certified on 64-bit only;
+> [#29](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/29) remains
+> open for real-host evidence. Shared arithmetic is not a substitute for it.
 
 The pre-VBA7 branch corresponds to Office 2007-era VBA. It remains in source,
 but the project does not currently declare that environment as a formally
@@ -316,8 +321,10 @@ published and `Err` carries the diagnosis. It does not mean nothing failed.
 
 ## 📆 Changed in v1.4.0
 
-This page documents the **unreleased v1.4.0 candidate**. The latest published
-release is v1.3.0; final v1.4.0 certification is pending. Full detail is in
+This page documents the **released v1.4.0 contract**, certified on the stated
+64-bit Excel host. Real Office 32-bit execution remains unverified. See
+**[published evidence](Testing-and-Validation#-what-the-published-evidence-proves)**.
+Full change detail is in
 **[CHANGELOG.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/CHANGELOG.md)**.
 
 Limitations resolved since v1.3.0:

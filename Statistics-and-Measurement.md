@@ -524,8 +524,9 @@ distribution and a dispersion heuristic.
 
 ## 📆 Changed in v1.4.0
 
-This page documents the **unreleased v1.4.0 candidate**. The latest published
-release is v1.3.0; final v1.4.0 certification is pending. The authoritative
+This page documents the **released v1.4.0 contract**, certified on the stated
+64-bit Excel host; real Office 32-bit execution remains unverified. See
+**[published evidence](Testing-and-Validation#-what-the-published-evidence-proves)**. The authoritative
 ledger is **[CHANGELOG.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/CHANGELOG.md)**.
 
 | Area | v1.3.0 | v1.4.0 |

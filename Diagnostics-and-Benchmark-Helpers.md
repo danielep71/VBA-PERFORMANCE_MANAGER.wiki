@@ -183,8 +183,10 @@ This is the quickest way to see, on **your** hardware, why method 5 is the defau
 
 ## 📆 Changed in v1.4.0
 
-This page documents the **unreleased v1.4.0 candidate**. The latest published
-release is v1.3.0; final v1.4.0 certification is pending. Full detail is in
+This page documents the **released v1.4.0 contract**, certified on the stated
+64-bit Excel host. Real Office 32-bit execution remains unverified. See
+**[published evidence](Testing-and-Validation#-what-the-published-evidence-proves)**.
+Full change detail is in
 **[CHANGELOG.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/CHANGELOG.md)**.
 
 - `OverheadMeasurement_Seconds` accumulated every endpoint read and divided by

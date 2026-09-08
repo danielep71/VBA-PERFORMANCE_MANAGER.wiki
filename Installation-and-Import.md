@@ -7,7 +7,7 @@
 [![Files](https://img.shields.io/badge/Files-2_Required-217346?style=flat-square)](#-required-files)
 [![References](https://img.shields.io/badge/References-None-00599C?style=flat-square)](#-requirements)
 [![Import order](https://img.shields.io/badge/Import_Order-Module_First-d97706?style=flat-square)](#-import-order-matters)
-[![Version](https://img.shields.io/badge/Release-1.3.0-6f42c1?style=flat-square)](Version-History)
+[![Version](https://img.shields.io/badge/Release-1.4.0-6f42c1?style=flat-square)](Version-History)
 
 </div>
 
@@ -21,6 +21,12 @@
 | **2** | `cPerformanceManager` | `src/classes/cPerformanceManager.cls` |
 
 Both are required. The class will not compile without the module.
+
+For the published runtime, take both files from **[tag v1.4.0](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/tree/v1.4.0)**,
+not a mixture of release and development revisions. The prebuilt demo workbook
+and manifest are **[release assets](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.0)**;
+see [Testing and Validation](Testing-and-Validation#-what-the-published-evidence-proves)
+for the exact source SHA, asset-name distinction and hashes.
 
 For the full source-first deployment, verification, upgrade, recovery, and
 removal procedure, use the canonical repository guide:
@@ -82,7 +88,7 @@ Repeat step 8 until the command greys out.
 
 > [!IMPORTANT]
 > Source compatibility and execution certification are different claims. The
-> published v1.3.0 evidence is Excel for Microsoft 365 **64-bit** only. It is
+> published v1.4.0 evidence is Excel for Microsoft 365 **64-bit** only. It is
 > not real 32-bit execution evidence, and the repository does not currently
 > declare a formal minimum supported Office/VBA version.
 
@@ -123,10 +129,10 @@ Run_cPerformanceManager_RegressionSuite
 Results are written to a dedicated worksheet log and summarised in the Immediate Window. See **[Testing and Validation](Testing-and-Validation)**.
 
 > [!IMPORTANT]
-> **The pass condition is zero failures**, not a particular count. The
-> v1.4.0 candidate currently runs 80 cases and 643 assertions, and that snapshot
-> will move as the suite grows. Do not hard-code case or assertion counts into
-> your own acceptance checks.
+> Require a complete run with zero failures and the expected case inventory for
+> the exact source revision. Published v1.4.0 evidence is 80 cases and 643
+> assertions; future suites may change. Do not accept a truncated zero-failure
+> run or hard-code an older release's counts into future acceptance checks.
 
 ---
 
@@ -143,7 +149,10 @@ Results are written to a dedicated worksheet log and summarised in the Immediate
 Read the version-specific changes before upgrading. In particular, v1.2.0
 stopped `Checkpoint` from overwriting cached `T2`/`ET`, while v1.3.0 changed
 undefined coefficient-of-variation handling and made unqualified measurement
-targets resolve against `ThisWorkbook`. See **[Version History](Version-History)**
+targets resolve against `ThisWorkbook`. v1.4.0 additionally rejects start-fallback
+samples, uses negative evidence-publication sentinels, and lets the numeric
+legacy overhead helper raise when no sample survives. Its text helper renders
+only that expected condition as `undefined (...)`. See **[Version History](Version-History)**
 and the canonical **[CHANGELOG.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/CHANGELOG.md)**.
 
 ---

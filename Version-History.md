@@ -8,8 +8,8 @@ This page is a navigable summary, not a second release ledger.
 
 <div align="center">
 
-[![Current](https://img.shields.io/badge/Current-1.3.0-6f42c1?style=flat-square)](#-version-130)
-[![Development](https://img.shields.io/badge/Development-1.4.0_Unreleased-d97706?style=flat-square)](#-unreleased--targeting-v140)
+[![Current](https://img.shields.io/badge/Current-1.4.0-6f42c1?style=flat-square)](#-version-140)
+[![Development](https://img.shields.io/badge/Development-1.4.1_Unreleased-d97706?style=flat-square)](#-unreleased--targeting-v141)
 [![SemVer](https://img.shields.io/badge/Versioning-SemVer-00599C?style=flat-square)](#versioning-policy)
 [![Releases](https://img.shields.io/badge/Downloads-Releases-2ea44f?style=flat-square)](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases)
 
@@ -19,19 +19,44 @@ This page is a navigable summary, not a second release ledger.
 
 | Version | Date | Status | Theme |
 |:---:|:---:|---|---|
-| **[Unreleased](#-unreleased--targeting-v140)** | — | Candidate | Measurement integrity · executable assurance · governance |
-| **[1.3.0](#-version-130)** | 2026-08-16 | Current | Evidence · named values · honest measurement failures |
+| **[Unreleased](#-unreleased--targeting-v141)** | — | Development | Boundary hardening · failure paths · release assurance |
+| **[1.4.0](#-version-140)** | 2026-08-31 | Current | Measurement integrity · backend-homogeneous samples |
+| **[1.3.0](#-version-130)** | 2026-08-16 | Superseded | Evidence · named values · honest measurement failures |
 | **[1.2.0](#-version-120)** | 2026-08-16 | Superseded | Correctness hardening · measurement vectors · statistics |
 | **[1.1.0](#-version-110)** | 2026-04-19 | Superseded | Structured checkpoints and reporting |
 | **[1.0.0](#-version-100)** | 2026-04-18 | Superseded | Initial public release |
 
 ---
 
-## 🧭 Unreleased — targeting v1.4.0
+## 🧭 Unreleased — targeting v1.4.1
+
+**Theme: boundary hardening and contract definition.**
+
+The [milestone](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/milestone/4)
+owns numerical boundaries, timer-period rollback, sticky Calculation exemption,
+deterministic failure/lifecycle coverage, compile-safety controls, immutable
+action pins, documentation consistency and a rebuilt demo. These are milestone scope, not claims about the released runtime. Real Office 32-bit certification
+remains contributor-dependent; the official add-in is deferred to v1.5.0.
+
+At the 8 September 2026 audit, #49's changelog repair is complete, and #51's
+strict-provenance implementation and #45's compile-safety controls are on
+`v1.4.1`. #45 remains open until its documentation publication criterion is
+verified. PR #61 was closed unmerged; a new release PR will carry implementation
+to `main` when ready. The working branch has **15 static checks**, while `main`
+and the retained v1.4.0 evidence have **12**. These additions are not a new
+Excel certification. Live issues and the canonical
+[working-branch implementation plan](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/v1.4.1/docs/V1.4.1_IMPLEMENTATION_PLAN.md)
+carry current implementation status; the plan copy on `main` is historical.
+
+---
+
+## 🧭 Version 1.4.0
+
+**Release date:** 2026-08-31
 
 **Theme: measurement integrity and executable assurance.**
 
-The v1.4.0 candidate makes measurement results homogeneous, diagnosable and
+Released v1.4.0 makes measurement results homogeneous, diagnosable and
 honest. Repeated-measurement vectors now contain only samples taken on the
 backend the caller requested; failures and backend rejections are counted
 separately and exposed on every harness member; the legacy overhead mean is
@@ -41,9 +66,11 @@ work started earlier on the line.
 
 | | |
 |---|---|
-| Status | **Unreleased candidate** |
-| Latest published release | v1.3.0 |
-| Final certification | Pending — no v1.4.0 tag or provenance exists yet |
+| Status | **Published, latest release** |
+| Tag target | `a5390b4c6ca56ebbd87eca121b5167ee5dc09963` |
+| Certification | 80 cases · 643 assertions · 0 failures; Microsoft 365 Excel 64-bit Version 2607 Build 16.0.20228.20188; 12 static checks |
+| Assets | [Workbook and provenance manifest](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.0) |
+| Architecture boundary | 32-bit source branches retained; real 32-bit execution unverified (#29) |
 
 > [!IMPORTANT]
 > The authoritative ledger is **[CHANGELOG.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/CHANGELOG.md)**. This page deliberately
@@ -97,10 +124,9 @@ release evidence.
   `LastFailureStatusOut`.
 
 > [!NOTE]
-> The hosted workflow runs 12 static checks on pushes and pull requests. The
-> live branch rules protect against deletion and non-fast-forward updates but
-> do **not** currently make that workflow or a pull request mandatory. The
-> release procedure imposes stricter evidence requirements than branch rules.
+> The v1.3.0 release introduced the 12-check static baseline. Historical gate
+> counts do not describe current branch-protection requirements; follow the
+> live repository review policy and [release procedure](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/RELEASING.md).
 
 ---
 

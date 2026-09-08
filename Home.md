@@ -9,9 +9,9 @@
 [![Excel VBA](https://img.shields.io/badge/Excel_VBA-source_support_32%20%2F%2064--bit-217346?style=for-the-badge&logo=microsoft-excel&logoColor=white)](https://github.com/danielep71/vba-performance_manager)
 [![Pure VBA](https://img.shields.io/badge/Implementation-Pure_VBA-00599C?style=for-the-badge)](https://github.com/danielep71/vba-performance_manager)
 [![QPC](https://img.shields.io/badge/Default_Backend-QueryPerformanceCounter-c2185b?style=for-the-badge)](Timer-Methods)
-[![Regression](https://img.shields.io/badge/Regression-72_Cases_·_511_Assertions-d97706?style=for-the-badge)](Testing-and-Validation)
+[![Regression](https://img.shields.io/badge/v1.4.0-80_Cases_·_643_Assertions-d97706?style=for-the-badge)](Testing-and-Validation)
 [![Statistics](https://img.shields.io/badge/Statistics-Median_·_P95_·_CV-0f766e?style=for-the-badge)](Statistics-and-Measurement)
-[![Version](https://img.shields.io/badge/Release-1.3.0-6f42c1?style=for-the-badge)](Version-History)
+[![Version](https://img.shields.io/badge/Release-1.4.0-6f42c1?style=for-the-badge)](Version-History)
 
 </div>
 
@@ -25,9 +25,9 @@
 |---:|:---|
 | **6** | timing backends behind one session-bound interface |
 | **44** | public members — 25 methods and 19 properties |
-| **72** | regression cases and **511** assertions; published v1.3.0 result: 0 failures |
+| **80** | regression cases and **643** assertions; published v1.4.0 result: 0 failures on 64-bit Excel |
 | **30** | named error values — 24 class and 6 companion-module errors |
-| **12** | hosted static source checks; Excel execution remains a separate manual gate |
+| **12** | static checks in the published v1.4.0 evidence; the v1.4.1 branch has 15 after #51 and #45, independently of Excel execution |
 | **2** | files to import. No reference, no add-in, no DLL |
 
 </div>
@@ -55,15 +55,14 @@ It documents:
 > A backend is bound when the session starts, and every elapsed-time read is validated against that same backend. Rollover arithmetic, unsigned 32-bit conversion, timer-resolution lifecycle, and shared Excel state coordination are all handled explicitly rather than left to the caller. Backwards-clock detection covers backends 2, 3, 4 and 6 — see [Known Limitations](Known-Limitations) for backend 1.
 
 > [!NOTE]
-> This wiki documents the **unreleased v1.4.0 candidate**. The latest published
-> release is **v1.3.0**, with execution evidence for the stated 64-bit Excel
-> host.
+> This wiki documents **v1.4.0, released on 31 August 2026**. Its tag targets
+> `a5390b4c6ca56ebbd87eca121b5167ee5dc09963`; the workbook and provenance
+> manifest are published on the **[release page](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.0)**.
+> Certification is **64-bit only**. Source retains 32-bit branches, but real
+> 32-bit execution remains unverified and tracked in #29.
 >
-> The `release/v1.4.0` line delivers measurement-integrity corrections —
-> backend-homogeneous vectors, separated failure and rejection evidence, and a
-> validated legacy overhead path — alongside governance, installation, security
-> and release-assurance work. **Final v1.4.0 certification is pending**: no
-> v1.4.0 tag, workbook or provenance manifest exists yet.
+> **v1.4.1 is development, not a new certified release.** Its hardening work
+> must not be read as delivered runtime behavior. See [Version History](Version-History).
 
 ---
 
@@ -169,7 +168,7 @@ RELEASING.md                             Maintainer release procedure
 | [Error Handling and Strict Mode](Error-Handling-and-Strict-Mode) | Error constants and raise policy |
 | [Architecture and Internal Design](Architecture-and-Internal-Design) | Internals and design reasoning |
 | [Benchmarking Guidance](Benchmarking-Guidance) | Practical measurement discipline |
-| [Testing and Validation](Testing-and-Validation) | The 72-case regression suite |
+| [Testing and Validation](Testing-and-Validation) | The published 80-case regression suite and evidence boundaries |
 | [Examples and Usage Patterns](Examples-and-Usage-Patterns) | Worked patterns |
 | [Known Limitations](Known-Limitations) | Documented boundaries |
 | [FAQ](FAQ) | Common questions |

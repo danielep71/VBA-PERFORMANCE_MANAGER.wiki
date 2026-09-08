@@ -208,7 +208,14 @@ Both capture and apply paths guard on `Workbooks.Count`.
   `TW_CalculationExempted=True` makes that visible;
 - if any active participant requires strict handling, a Calculation request
   that cannot be honored raises `ERR_TW_CALCULATION_UNAVAILABLE`;
-- no synthetic or lazy baseline is invented if the workbook set later changes.
+- the workbook-less baseline is not evidence of a previously observed mode.
+
+> [!WARNING]
+> In released v1.4.0, the recorded exemption is not a reliable scope-wide guard:
+> later manager operations can re-enter Calculation handling. The sticky-state
+> correction is still open in [#33](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/33).
+> Keep the workbook set stable and close the scope before lifecycle changes.
+> See [Known Limitations](Known-Limitations#-calculation-control-requires-a-stable-workbook-set).
 
 ---
 

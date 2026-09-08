@@ -1,6 +1,6 @@
 # 🧪 Testing and Validation
 
-> **80 cases · 643 assertions · one entry point.**
+> **Published v1.4.0: 80 cases · 643 assertions · 0 failures · 64-bit Excel.**
 
 <div align="center">
 
@@ -223,25 +223,41 @@ Progress appears in the status bar as the run proceeds.
 
 Three distinct things, kept separate on purpose.
 
-**Latest published tagged evidence.** The v1.3.0 release record reports
-**72 cases, 511 assertions, and 0 failures** from Excel for Microsoft 365
-**64-bit**. That is execution evidence for that host and tagged source — not
-certification of every supported Office build or the 32-bit declaration paths.
+**Latest published tagged evidence — v1.4.0.** Released 31 August 2026 at
+`a5390b4c6ca56ebbd87eca121b5167ee5dc09963`: **80 cases, 643 assertions,
+0 failures**, on Microsoft 365 Excel **64-bit**, Version 2607,
+Build 16.0.20228.20188. The retained static result is **12/12**.
+See the **[release and provenance](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.0)**.
 
-**Current development-line regression.** The unreleased v1.4.0 candidate runs
-**80 cases, 643 assertions, and 0 failures** on the same host. This is branch
-evidence: it is not bound to a tag and does not describe a merged `main` commit.
+| Published asset | SHA-256 |
+|---|---|
+| `PERFORMANCE.MANAGER.xlsm` | `5eddd6473e43a5c9fb12a97f3d00c07117843368165082c947c953003ed7b4a2` |
+| `release-manifest.json` | `d13567b416c39dd0b62f2eaf4767f25d21a9daa300d8e7e8b2dc81db3fa8119f` |
 
-**Final v1.4.0 certification.** Pending. Certification must describe the exact
-commit that will be tagged, and that commit does not exist until the release
-branch is merged. Real Office 32-bit execution evidence is tracked in
-[#29](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/29).
+The manifest names the workbook `PERFORMANCE MANAGER.xlsm`; GitHub's uploaded
+asset uses dots. The matching digest establishes file identity, not an automated
+source-to-workbook build. Tagged source is authoritative; packaging is manual.
 
-The separate Python linter currently runs **12 static source checks** on push and
-pull request. It does not launch Excel, compile a VBA project, or execute this
-regression suite. The live default-branch rules do not currently require a pull
-request or this check; the maintainer release guide requires exact-tag-target
-static and Excel evidence before publication.
+**Previous published evidence — v1.3.0.** Its historical release record remains
+**72 cases, 511 assertions, 0 failures** on 64-bit Excel. It is not the current
+suite or certification baseline.
+
+**Current development — v1.4.1.** No v1.4.1 release certification is claimed.
+At the 8 September 2026 audit, `main` is `bb5c5528` with 12 static checks;
+`v1.4.1` at `9fa0d738` has **15**, including #51's strict-provenance fixtures
+and #45's two compile-safety checks. Documentation reconciliation does not
+change that gate. The [plan on the working branch](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/v1.4.1/docs/V1.4.1_IMPLEMENTATION_PLAN.md)
+is canonical during the milestone; `main` carries a historical plan and pointer.
+PR #61 was closed unmerged. Implementation will reach `main` through a new
+release PR when ready.
+These are source/repository checks: they do not launch Excel, compile VBA, or
+execute this suite. Follow the current protected-main review workflow and
+record new execution evidence against the actual candidate SHA.
+
+**32-bit boundary.** Real Office 32-bit execution is still unverified.
+[#29](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/29) remains
+open and contributor-dependent, not an unconditional release gate when no real
+host is available. Shared arithmetic tests do not certify native 32-bit binding.
 
 ---
 

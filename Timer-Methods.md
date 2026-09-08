@@ -5,7 +5,7 @@
 <div align="center">
 
 [![Backends](https://img.shields.io/badge/Backends-6-217346?style=flat-square)](#-the-six-backends)
-[![Default](https://img.shields.io/badge/Default-QPC-c2185b?style=flat-square)](#-5--queryperformancecounter--recommended)
+[![Default](https://img.shields.io/badge/Default-QPC-c2185b?style=flat-square)](#-5--queryperformancecounter-recommended)
 [![Rollover](https://img.shields.io/badge/Rollover-Handled-d97706?style=flat-square)](#-rollover-and-the-249-day-problem)
 
 </div>
