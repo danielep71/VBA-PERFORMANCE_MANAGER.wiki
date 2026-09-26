@@ -92,7 +92,7 @@ All elapsed arithmetic now lives in one private reader, `Elapsed_ComputeSeconds`
 That separation is what lets `Checkpoint` measure without clobbering an explicit measurement the caller still holds.
 
 > [!NOTE]
-> The reader pre-seeds its output parameters from the current cached values, so failure paths that take no reading leave state exactly as it was.
+> `ElapsedSeconds` pre-seeds the reader's endpoint outputs from the cached values and commits `T2`, `ET` and the QPC endpoint only when the reader reports `cPM_ReadOK`, so a failed read leaves the cache exactly as it was.
 
 ---
 
@@ -101,7 +101,7 @@ That separation is what lets `Checkpoint` measure without clobbering an explicit
 QPC ticks and frequency are stored as `Currency`, which VBA holds as a scaled 64-bit integer:
 
 ```vb
-m_ET = CDbl((m_qpcEnd - m_qpcStart) / m_qpcFreq)
+Seconds = CDbl((QpcNow - m_qpcStart) / m_qpcFreq)     'Elapsed_ComputeSeconds
 ```
 
 Because the tick delta and frequency carry the same scale, it cancels in the
@@ -121,7 +121,7 @@ Two helpers guard the counter arithmetic:
 | `UInt32ToDouble` | Maps a signed `Long` holding an unsigned DWORD into 0 – 4 294 967 295 |
 | `RolloverSeconds` | Wrap period per backend; **0** for Win64 backend 2 |
 
-Because backend 2 on Win64 returns 0, a negative difference survives correction unchanged — which is exactly why `Elapsed_Validate` exists. It raises in strict mode and clamps otherwise, and is applied to backends 1, 2, 3, 4 and 6. Backend 5 skips it: QPC is monotonic and it is the default hot path.
+`Elapsed_Validate` is applied to backends 1, 2, 3, 4 and 6 after correction. It raises in strict mode and otherwise returns `0` with `cPM_ReadElapsedInvalid`. It can fire only where correction leaves a negative value: Win64 backend 2, where `RolloverSeconds` returns 0, and backend 6. For backends 1, 3, 4 and Win32 backend 2, every negative delta is folded into one wrap, so a backward step is indistinguishable from a wrap. Backend 5 skips the check: QPC is monotonic and it is the default hot path.
 
 ---
 

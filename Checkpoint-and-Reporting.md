@@ -30,11 +30,11 @@ Checkpoint state belongs to the **current timing session**:
 | Action | Effect on checkpoint state |
 |---|---|
 | `StartTimer` | Cleared — a new session starts fresh |
-| `ClearCheckpoints` | Cleared explicitly, session stays open |
+| `ClearCheckpoints` | Cleared explicitly, run label included; session stays open |
 | `Class_Initialize` | Cleared |
 
 > [!NOTE]
-> `ClearCheckpoints` does **not** end the timing session. Checkpoints captured afterwards are still measured from the original `StartTimer`, so cumulative values continue from where the clock actually is.
+> `ClearCheckpoints` does **not** end the timing session. Checkpoints captured afterwards are still measured from the original `StartTimer`, so cumulative values continue from where the clock actually is. The first delta after a clear is measured from `StartTimer` too, so it equals that row's cumulative value.
 
 ---
 
@@ -53,7 +53,7 @@ cPM.StartTimer cPM_MethodQPC, False, "ImportWorkflow"     'preferred — atomic
 > cPM.SetRunLabel "ImportWorkflow"    'works
 > ```
 
-The label must be set **before the first checkpoint**. Setting it afterwards raises `ERR_CPM_RUNLABEL_AFTER_CAPTURE`, so a single report can never contain rows under two different labels.
+The label must be set **before the first checkpoint**. Setting it afterwards raises `ERR_CPM_RUNLABEL_AFTER_CAPTURE`, so a single report can never contain rows under two different labels. `ClearCheckpoints` clears the label with the rows; set it again before the next checkpoint if you need one.
 
 ---
 
@@ -79,6 +79,10 @@ Each row stores:
 A blank name generates `Checkpoint 1`, `Checkpoint 2`, and so on, so every row is identifiable.
 
 Calling `Checkpoint` before `StartTimer` raises `ERR_CPM_CHECKPOINT_NO_SESSION`.
+
+If the elapsed read fails, strict mode raises the read's error. Non-strict mode
+captures **no row** and publishes the failure through `LastReadStatus`; compare
+`CheckpointCount` before and after when that matters.
 
 > [!IMPORTANT]
 > **Since 1.2.0, `Checkpoint` no longer overwrites the cached `T2` and `ET`.** An explicit `ElapsedSeconds` result now survives any number of subsequent checkpoints. It also avoids the vtable cost of the previous `Me.ElapsedSeconds` call.

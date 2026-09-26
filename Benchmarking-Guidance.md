@@ -60,6 +60,7 @@ End If
 | < 0.05 | Low relative spread |
 | 0.05 – 0.25 | Moderate relative spread |
 | > 0.25 | Flagged by `Stats_IsContaminated`; inspect conditions and repeat |
+| Undefined (mean not positive) | Also flagged; usually failed reads, not a fast operation |
 
 These thresholds are project heuristics. Workload size, sample count, and the
 decision being made still determine whether the evidence is sufficient.

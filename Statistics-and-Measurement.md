@@ -358,7 +358,7 @@ simply has to remain a set of elapsed times.
 | `Stats_Mean(S)` | Arithmetic mean |
 | `Stats_StdDev(S)` | Sample standard deviation, N−1 divisor |
 | `Stats_CoefficientOfVariation(S)` | StdDev ÷ positive mean; dimensionless relative spread, interpreted in workload context |
-| `Stats_IsContaminated(S, [Threshold])` | `True` when CV exceeds 0.25 |
+| `Stats_IsContaminated(S, [CvThreshold])` | `True` when CV exceeds the threshold (default 0.25) or is undefined |
 | `Stats_Count(S)` | Element count. Returns 0 for an uninitialised array |
 | `Stats_Text(S, [Caption])` | Formatted multiline summary |
 

@@ -20,19 +20,25 @@ Conditional compilation handles 32-bit and 64-bit Office. There is no macOS path
 
 ---
 
-## 🕰️ Backend 1 cannot detect a backward clock adjustment
+## 🕰️ Wrap-corrected backends cannot detect a backward step
 
 For backend 1 (`Timer`), every negative raw delta is treated as midnight rollover
-and has 24 hours added.
+and has 24 hours added. A backward wall-clock adjustment during the day is
+therefore indistinguishable from midnight, and can be reported as a duration
+close to 24 hours.
 
-A backward wall-clock adjustment during the day is therefore indistinguishable
-from midnight, and can be reported as a duration close to 24 hours.
+Backends 3 and 4, and backend 2 on 32-bit Office, behave the same way: every
+negative raw delta receives one 32-bit wrap (≈49.7 days), so `Elapsed_Validate`
+never sees a negative value there. These are uptime counters, so a backward step
+is not an expected event — but one would be reported as the wrap period minus the
+step, not rejected.
+
+Only backend 2 on 64-bit Office and backend 6 can surface a backward step through
+`Elapsed_Validate`. See **[Timer Methods](Timer-Methods#-backwards-moving-clocks)**.
 
 > [!TIP]
 > Use backend 5 where this matters. QPC is monotonic and is unaffected by wall-clock
 > adjustments entirely.
-
-Backends 2, 3, 4 and 6 do detect backward movement, through `Elapsed_Validate`.
 
 ---
 
@@ -244,9 +250,22 @@ status-bar helpers. Importing the test module alone does not compile.
 
 ## 🔒 Checkpoint state is session-bound
 
-Checkpoints and the run label belong to the current session. A new `StartTimer` clears them **by design**. Export before starting the next run.
+Checkpoints and the run label belong to the current session. A new `StartTimer` clears them **by design**, and so does `ClearCheckpoints` — including the label. Export before starting the next run.
 
-The run label must be set through `StartTimer` or **after** it — a label set beforehand is discarded by the reset.
+The run label must be set through `StartTimer` or **after** it — a label set beforehand is discarded by the reset. After `ClearCheckpoints`, set it again if the next rows need one.
+
+---
+
+## 🟡 A non-strict read before `StartTimer` reports `cPM_ReadOK`
+
+In non-strict mode, `ElapsedSeconds` called before the instance's first
+`StartTimer` returns `0` and leaves `LastReadStatus` at `cPM_ReadOK`; a measuring
+`ElapsedTime` formats that same zero. No read-status value means "no session",
+so the status channel cannot qualify this particular zero.
+
+Check `HasActiveSession` before trusting a non-strict zero. An instance lacks a
+session only until its first successful `StartTimer`; nothing ends one afterwards.
+Strict mode raises `ERR_CPM_NO_ACTIVE_SESSION` instead.
 
 ---
 

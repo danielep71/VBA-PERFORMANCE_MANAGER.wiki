@@ -44,6 +44,9 @@ A returned zero means nothing on its own. The status is what qualifies it.
 | `cPM_ReadFallbackToMethod2` | The requested backend was unreadable; backend 2 was bound |
 | `cPM_ReadElapsedInvalid` | Elapsed arithmetic was invalid; non-strict mode returned `0` |
 
+One exception: a non-strict read before the first `StartTimer` returns `0` with
+`cPM_ReadOK` — see **[Known Limitations](Known-Limitations#-a-non-strict-read-before-starttimer-reports-cpm_readok)**.
+
 `cPM_ReadFallbackToMethod2` is not a failure. The session is valid and the
 measurement usable — it records that the requested backend was coerced, so the
 coercion is visible rather than silent.
@@ -157,14 +160,16 @@ The presentation companion. Two modes:
 
 | Member | Returns |
 |---|---|
-| `MeasureProcedure(Name, [Iterations], [Warmup], [Method], [FailedReadsOut], [LastFailureStatusOut], [RejectedSamplesOut])` | `Double()` |
-| `MeasureBaseline(EmptyProcName, [Iterations], [Warmup], [Method], [FailedReadsOut], [LastFailureStatusOut], [RejectedSamplesOut])` | `Double()` |
-| `MeasureOverhead_Samples([Iterations], [Warmup], [Method], [FailedReadsOut], [LastFailureStatusOut], [RejectedSamplesOut])` | `Double()` |
+| `MeasureProcedure(ProcedureName, [Iterations], [WarmupIterations], [iMethod], [FailedReadsOut], [LastFailureStatusOut], [RejectedSamplesOut])` | `Double()` |
+| `MeasureBaseline(EmptyProcedureName, [Iterations], [WarmupIterations], [iMethod], [FailedReadsOut], [LastFailureStatusOut], [RejectedSamplesOut])` | `Double()` |
+| `MeasureOverhead_Samples([Iterations], [WarmupIterations], [iMethod], [FailedReadsOut], [LastFailureStatusOut], [RejectedSamplesOut])` | `Double()` |
 | `Stats_Median` · `Stats_Min` · `Stats_Max` · `Stats_Mean` | `Double` |
-| `Stats_Percentile(S, Percent)` · `Stats_StdDev` · `Stats_CoefficientOfVariation` | `Double` |
-| `Stats_IsContaminated(S, [Threshold])` | `Boolean` |
-| `Stats_Count(S)` | `Long` |
-| `Stats_Text(S, [Caption])` | `String` |
+| `Stats_Percentile(Samples, Percent)` · `Stats_StdDev` · `Stats_CoefficientOfVariation` | `Double` |
+| `Stats_IsContaminated(Samples, [CvThreshold])` | `Boolean` |
+| `Stats_Count(Samples)` | `Long` |
+| `Stats_Text(Samples, [Caption])` | `String` |
+
+Parameter names match the source, so they are valid named arguments.
 
 > [!IMPORTANT]
 > **Existing callers.** All three evidence outputs are optional and trailing, so
@@ -223,8 +228,8 @@ Full detail: **[State Inspection and Debugging](State-Inspection-and-Debugging)*
 
 | Member | Returns |
 |---|---|
-| `OverheadMeasurement_Seconds([Method], [Iterations])` | `Double` — mean only |
-| `OverheadMeasurement_Text([Method], [Iterations], [In])` | `String` |
+| `OverheadMeasurement_Seconds([iMethod], [Iterations])` | `Double` — mean only |
+| `OverheadMeasurement_Text([iMethod], [Iterations], [OverheadSecondsIn])` | `String` |
 | `QPC_FrequencyPerSecond` · `QPC_FrequencyPerSecond_Value` | `String` · `Double` |
 | `QPC_Get_SystemTickInterval` · `Get_SystemTickInterval` | `String` |
 

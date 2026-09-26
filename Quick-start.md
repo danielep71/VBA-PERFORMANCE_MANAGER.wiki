@@ -145,9 +145,10 @@ Debug.Print cPM.ReportAsText
 ```text
 CHECKPOINT REPORT | RunLabel=Import run
 Seq | Checkpoint | DeltaSeconds | CumulativeSeconds | MethodName | Note
-1 | Load | 1.204881200 | 1.204881200 | QPC |
-2 | Transform | 3.771003400 | 4.975884600 | QPC | 22 400 rows
-3 | Write back | 0.918224100 | 5.894108700 | QPC |
+----+------------+--------------+-------------------+------------+------------
+  1 | Load       |  1.204881200 |       1.204881200 | QPC        |
+  2 | Transform  |  3.771003400 |       4.975884600 | QPC        | 22 400 rows
+  3 | Write back |  0.918224100 |       5.894108700 | QPC        |
 ```
 
 See **[Checkpoint and Reporting](Checkpoint-and-Reporting)**.
@@ -161,7 +162,7 @@ You do not have to be timing anything to use this.
 ```vb
 cPM.TW_Turn_OFF                               'suppress Excel time-wasters
     '... heavy workbook automation ...
-cPM.TW_Turn_ON                                'restore the captured baseline
+cPM.TW_Turn_ON                                'end this instance's suppression
 ```
 
 Keep anything you still need:

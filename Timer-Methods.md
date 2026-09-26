@@ -129,12 +129,22 @@ After rollover correction, a negative elapsed time can only mean the timing sour
 | Mode | Behaviour |
 |---|---|
 | Strict | Raises `ERR_CPM_NEGATIVE_ELAPSED` |
-| Non-strict | Clamps to zero |
+| Non-strict | Returns `0` with `cPM_ReadElapsedInvalid` |
 
-The validation path applies to backends 1, 2, 3, 4 and 6, but backend 1 first
-treats any negative raw `Timer` delta as midnight rollover. It therefore cannot
-distinguish a daytime backward clock adjustment from midnight. Backend 5 skips
-the check because QPC is monotonic.
+Backends 1, 2, 3, 4 and 6 all route through `Elapsed_Validate`, but the check
+can fire only where the preceding correction leaves a negative value:
+
+| Backend | A negative raw delta… | Backward step detectable |
+|---|---|:-:|
+| 1 `Timer` | gains 86 400 s (midnight) | — |
+| 2 on 32-bit Office · 3 · 4 | gains one 32-bit wrap (≈49.7 days) | — |
+| 2 on 64-bit Office | is left unchanged (`RolloverSeconds` = 0) | ✅ |
+| 6 `Now` | is left unchanged | ✅ |
+
+On a wrap-corrected backend, a backward step of δ is reported as the wrap period
+minus δ: modular arithmetic cannot tell it from a genuine wrap. Backends 2–4 are
+uptime counters, so this is a boundary of the arithmetic rather than an expected
+event. Backend 5 skips the check because QPC is monotonic.
 
 ---
 

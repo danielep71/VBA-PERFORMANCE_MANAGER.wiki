@@ -208,7 +208,7 @@ Named sub-measurements inside one session. Each records delta seconds since the 
 
 <br>
 
-You set it **before** `StartTimer`, which clears it.
+You set it **before** `StartTimer`, or called `ClearCheckpoints`. Both clear it.
 
 ```vb
 cPM.StartTimer cPM_MethodQPC, False, "My run"     'preferred

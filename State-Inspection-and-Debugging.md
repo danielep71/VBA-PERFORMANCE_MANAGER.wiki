@@ -154,11 +154,11 @@ End Sub
 |---|---|
 | Elapsed is `0` | `HasActiveSession` — and whether `StrictMode` is `False`, masking a raise |
 | Elapsed is implausibly large | `ActiveMethodID` — a fallback may have bound a different backend |
-| Elapsed returned `0` in non-strict mode | Read `LastReadStatus` immediately after the call; non-OK means no measurement was obtained |
+| Elapsed returned `0` in non-strict mode | Read `LastReadStatus` immediately after the call; non-OK means no measurement was obtained. Before the first `StartTimer` it stays OK, so check `HasActiveSession` too |
 | Elapsed differs between two reads | Each bare `ElapsedTime` measures again. Pass `ElapsedSecondsIn` |
 | `ET` is not what you expected | Something re-measured. Check the table above |
 | Excel still suppressed after a run | `TW_ActiveSessionCount`; use `PM_TW_EndAllSessions` only while the shared baseline still exists, otherwise restart Excel |
-| Run label vanished | It was set **before** `StartTimer`. Pass it to `StartTimer` instead |
+| Run label vanished | It was set **before** `StartTimer`, or `ClearCheckpoints` cleared it. Pass it to `StartTimer`, or set it again after the clear |
 
 ---
 

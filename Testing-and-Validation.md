@@ -243,13 +243,12 @@ source-to-workbook build. Tagged source is authoritative; packaging is manual.
 suite or certification baseline.
 
 **Current development — v1.4.1.** No v1.4.1 release certification is claimed.
-At the 8 September 2026 audit, `main` is `bb5c5528` with 12 static checks;
-`v1.4.1` at `9fa0d738` has **15**, including #51's strict-provenance fixtures
-and #45's two compile-safety checks. Documentation reconciliation does not
-change that gate. The [plan on the working branch](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/v1.4.1/docs/V1.4.1_IMPLEMENTATION_PLAN.md)
+`main` has 12 static checks; `v1.4.1` has **15**, including #51's
+strict-provenance fixtures and #45's two compile-safety checks. Branch heads and
+fixture counts move with development; this page does not track them.
+The [plan on the working branch](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/v1.4.1/docs/V1.4.1_IMPLEMENTATION_PLAN.md)
 is canonical during the milestone; `main` carries a historical plan and pointer.
-PR #61 was closed unmerged. Implementation will reach `main` through a new
-release PR when ready.
+Implementation will reach `main` through a release PR when ready.
 These are source/repository checks: they do not launch Excel, compile VBA, or
 execute this suite. Follow the current protected-main review workflow and
 record new execution evidence against the actual candidate SHA.

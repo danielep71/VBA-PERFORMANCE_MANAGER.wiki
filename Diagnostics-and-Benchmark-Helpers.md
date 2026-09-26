@@ -167,9 +167,10 @@ Next M
 This is the quickest way to see, on **your** hardware, why method 5 is the default.
 
 > [!TIP]
-> Run this under `StrictMode = False` only as a diagnostic discovery sweep. Log
-> the requested method, actual backend, and status for every cycle; do not use a
-> potentially mixed-backend vector as benchmark evidence.
+> Each vector is backend-homogeneous: a cycle that falls back is rejected, never
+> mixed in. Under the default strict mode an unavailable backend raises. Under
+> `StrictMode = False`, pass the three evidence outputs and trap
+> `ERR_CPM_MEASURE_NO_VALID_SAMPLES` before comparing rows.
 
 ---
 

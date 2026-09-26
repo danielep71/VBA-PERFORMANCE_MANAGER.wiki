@@ -49,7 +49,7 @@ violations into usable results.
 |---|---|---|
 | Invalid method passed to `StartTimer` | Raises | Falls back to **5** |
 | QPC requested but unavailable | Raises | Falls back to **2** |
-| `ElapsedSeconds` before `StartTimer` | Raises | Returns `0` |
+| `ElapsedSeconds` before `StartTimer` | Raises | Returns `0`; `LastReadStatus` stays `cPM_ReadOK` |
 | Invalid explicit elapsed method | Raises | Uses the session method |
 | Explicit method ≠ session method | Raises | Uses the session method |
 | Resolved method impossible | Raises | Returns `0` |

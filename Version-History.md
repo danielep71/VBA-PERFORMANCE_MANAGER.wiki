@@ -38,13 +38,11 @@ deterministic failure/lifecycle coverage, compile-safety controls, immutable
 action pins, documentation consistency and a rebuilt demo. These are milestone scope, not claims about the released runtime. Real Office 32-bit certification
 remains contributor-dependent; the official add-in is deferred to v1.5.0.
 
-At the 8 September 2026 audit, #49's changelog repair is complete, and #51's
-strict-provenance implementation and #45's compile-safety controls are on
-`v1.4.1`. #45 remains open until its documentation publication criterion is
-verified. PR #61 was closed unmerged; a new release PR will carry implementation
-to `main` when ready. The working branch has **15 static checks**, while `main`
-and the retained v1.4.0 evidence have **12**. These additions are not a new
-Excel certification. Live issues and the canonical
+#49's changelog repair, #51's strict-provenance implementation and #45's
+compile-safety controls are complete on `v1.4.1`; a release PR will carry them
+to `main`. The working branch has **15 static checks**, while `main` and the
+retained v1.4.0 evidence have **12**. These additions are not a new Excel
+certification. Live issues and the canonical
 [working-branch implementation plan](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/v1.4.1/docs/V1.4.1_IMPLEMENTATION_PLAN.md)
 carry current implementation status; the plan copy on `main` is historical.
 

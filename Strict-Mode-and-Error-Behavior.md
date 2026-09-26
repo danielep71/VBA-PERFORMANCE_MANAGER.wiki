@@ -39,7 +39,7 @@ A public `Boolean` with both `Get` and `Let`. It can be changed at any time, inc
 |---|---|---|
 | Invalid `StartTimer` method | 🔴 Raises | 🟡 Falls back to 5 |
 | QPC unavailable | 🔴 Raises | 🟡 Falls back to 2 |
-| Elapsed read before `StartTimer` | 🔴 Raises | 🟡 Returns 0 |
+| Elapsed read before `StartTimer` | 🔴 Raises | 🟡 Returns 0; status stays OK |
 | Read method ≠ session method | 🔴 Raises | 🟡 Uses session method |
 | Negative elapsed after correction | 🔴 Raises | 🟡 Clamps to 0 |
 | QPC read failure | 🔴 Raises | 🟡 Returns 0 |
