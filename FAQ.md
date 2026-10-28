@@ -300,6 +300,12 @@ as `undefined (...)`. Earlier 1.2.0 behavior changes still apply:
 
 Attached to the **[Releases](https://github.com/danielep71/vba-performance_manager/releases)**, not versioned in the repository — binary Excel files do not diff, so every update would store a full copy.
 
+The published v1.4.0 workbook remains a standalone historical asset. From the
+next release, download the ZIP containing the workbook, `LICENSE` and `NOTICE`;
+verify its hashes and retain those files together as described in
+[Installation and Import](Installation-and-Import). No v1.4.1 package or Excel
+certification is claimed here.
+
 </details>
 
 ---
