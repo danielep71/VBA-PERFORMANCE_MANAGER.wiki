@@ -28,6 +28,14 @@ and manifest are **[release assets](https://github.com/danielep71/VBA-PERFORMANC
 see [Testing and Validation](Testing-and-Validation#-what-the-published-evidence-proves)
 for the exact source SHA, asset-name distinction and hashes.
 
+For the next release (v1.4.1 onward), the documented workbook distribution is
+`VBA-Performance-Manager-vX.Y.Z.zip`, containing `PERFORMANCE MANAGER.xlsm`,
+`LICENSE` and `NOTICE`. Compare the ZIP and extracted-file hashes with the
+release provenance, and keep all three files together when redistributing.
+This is the next-release procedure, not a claim that a v1.4.1 package has been
+published or tested. The v1.4.0 assets and historical terms remain unchanged.
+See [release package verification](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/INSTALLATION.md#release-workbook-package).
+
 For the full source-first deployment, verification, upgrade, recovery, and
 removal procedure, use the canonical repository guide:
 **[INSTALLATION.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/INSTALLATION.md)**.
