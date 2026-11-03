@@ -270,11 +270,12 @@ over `tools/` (#81) and the workflow hardening tests (#80). Dependabot, a
 weekly external-link check and an OpenSSF Scorecard workflow for the default
 branch were added with #85. The published
 v1.4.0 result above remains 12/12. Branch heads and fixture counts move with development.
-The [plan on the working branch](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/release/v1.4.1/docs/V1.4.1_IMPLEMENTATION_PLAN.md)
-is canonical during the milestone; `main` carries a historical plan and pointer.
-PRs #67 and #79 have integrated the tooling into `main`. #33's sticky
-Calculation-exemption implementation remains on `release/v1.4.1` pending
-exact-candidate Excel evidence; it was deliberately excluded from PR #79.
+Work is tracked in the [v1.4.1 milestone](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/milestone/4) and its release evidence in
+[`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/release/v1.4.1/docs/releases/v1.4.1/EVIDENCE.md); the former implementation plan was
+retired by #90. PRs #67, #79 and #100 have integrated the tooling into `main`.
+#33's sticky Calculation-exemption implementation remains on `release/v1.4.1`
+pending exact-candidate Excel evidence; it was deliberately excluded from PRs
+#79 and #100.
 These are source/repository checks: they do not launch Excel, compile VBA, or
 execute this suite. Follow the current protected-main review workflow and
 record new execution evidence against the actual candidate SHA.
