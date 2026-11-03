@@ -27,7 +27,7 @@
 | **44** | public members — 25 methods and 19 properties |
 | **80** | regression cases and **643** assertions; published v1.4.0 result: 0 failures on 64-bit Excel |
 | **30** | named error values — 24 class and 6 companion-module errors |
-| **12** | static checks in the published v1.4.0 evidence; as verified on 3 November 2026, `main` has 16 and `release/v1.4.1` has 19 (component inventory #82, tracked-binary review #84, Markdown links #85), independently of Excel execution |
+| **12** | static checks in the published v1.4.0 evidence; as verified on 3 November 2026, `main` has 16 and `release/v1.4.1` has 20 (component inventory #82, tracked-binary review #84, Markdown links #85, README facts #89), independently of Excel execution |
 | **2** | files to import. No reference, no add-in, no DLL |
 
 </div>
