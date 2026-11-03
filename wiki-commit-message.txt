@@ -1,0 +1,19 @@
+docs: record the 19-check gate on release/v1.4.1
+
+As verified on 3 November 2026, release/v1.4.1 at 7c053d5 passes 19
+static checks; main keeps 16 until the next merge. The 28 October
+statement (16 checks on both branches) is kept as history.
+
+- Home: the static-check row states main 16 and release/v1.4.1 19.
+- Testing-and-Validation: lists the three new checks:
+  - check 17 inventories the tracked VBA components (#82);
+  - check 18 reviews tracked binaries (#84);
+  - check 19 resolves Markdown links and anchors (#85).
+  It also names the CI additions: Ruff, strict mypy, actionlint and
+  unittest discovery (#81), the workflow hardening tests (#80), and
+  Dependabot, the weekly external-link check and OpenSSF Scorecard
+  (#85).
+- Version-History: the same counts, with main at 16 until the merge.
+
+No release, certification or Excel claim changes; v1.4.0 evidence
+remains 12/12.

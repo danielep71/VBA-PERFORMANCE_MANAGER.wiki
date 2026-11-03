@@ -244,8 +244,21 @@ suite or certification baseline.
 
 **Current development — v1.4.1.** No v1.4.1 release certification is claimed.
 As verified on 28 October 2026, `main` at `b32d7af` and `release/v1.4.1`
-at `c42c19b` each pass **16 static checks**, including strict-provenance
-fixtures, two compile-safety checks and immutable workflow pins. The published
+at `c42c19b` each passed **16 static checks**, including strict-provenance
+fixtures, two compile-safety checks and immutable workflow pins. As verified
+on 3 November 2026, `release/v1.4.1` at `7c053d5` passes **19 static
+checks**:
+
+- check 17 compares the tracked VBA components, read from git, with the role
+  files and the release-provenance hash list (#82);
+- check 18 accepts a tracked binary only as a UserForm companion or through a
+  SHA-256 allowlist entry (#84);
+- check 19 resolves the relative links and anchors in tracked Markdown (#85).
+
+CI on that branch also runs Ruff, strict mypy, actionlint, unittest discovery
+over `tools/` (#81) and the workflow hardening tests (#80). Dependabot, a
+weekly external-link check and an OpenSSF Scorecard workflow for the default
+branch were added with #85. The published
 v1.4.0 result above remains 12/12. Branch heads and fixture counts move with development.
 The [plan on the working branch](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/release/v1.4.1/docs/V1.4.1_IMPLEMENTATION_PLAN.md)
 is canonical during the milestone; `main` carries a historical plan and pointer.
