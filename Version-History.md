@@ -44,8 +44,9 @@ and `release/v1.4.1` had **16 static checks**; retained v1.4.0 evidence remains
 **12/12**. As verified on 3 November 2026, `release/v1.4.1` has **25**, adding
 the tracked VBA component inventory (#82), the tracked-binary review (#84), the
 Markdown link check (#85), five VBA source-rule and layout checks (#83) and the
-README facts check (#89); `main` keeps 16 until the next merge. #33's runtime change is held on the release branch pending Excel
-evidence. #72's ZIP packaging/tooling is implemented, while the actual package,
+README facts check (#89). PR #100 brought them to `main` as `cac3a4c`, which also
+has 25. #33's runtime change was withdrawn for that merge and restored on the
+release branch, where it awaits Excel evidence. #72's ZIP packaging/tooling is implemented, while the actual package,
 hashes and extracted-workbook smoke test remain pending. These additions are
 not a new Excel certification. Live issues and the canonical
 [working-branch implementation plan](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/release/v1.4.1/docs/V1.4.1_IMPLEMENTATION_PLAN.md)

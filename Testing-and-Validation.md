@@ -246,8 +246,8 @@ suite or certification baseline.
 As verified on 28 October 2026, `main` at `b32d7af` and `release/v1.4.1`
 at `c42c19b` each passed **16 static checks**, including strict-provenance
 fixtures, two compile-safety checks and immutable workflow pins. As verified
-on 3 November 2026, `release/v1.4.1` at `7e65939` passes **25 static
-checks**:
+on 3 November 2026, `main` at `cac3a4c` (PR #100) and `release/v1.4.1` at
+`83bc8d2` pass **25 static checks**:
 
 - check 14 compares the tracked VBA components, read from git, with the role
   files and the release-provenance hash list (#82);
