@@ -246,7 +246,7 @@ suite or certification baseline.
 As verified on 28 October 2026, `main` at `b32d7af` and `release/v1.4.1`
 at `c42c19b` each passed **16 static checks**, including strict-provenance
 fixtures, two compile-safety checks and immutable workflow pins. As verified
-on 3 November 2026, `release/v1.4.1` at `e2bc774` passes **20 static
+on 3 November 2026, `release/v1.4.1` at `7e65939` passes **25 static
 checks**:
 
 - check 14 compares the tracked VBA components, read from git, with the role
@@ -254,7 +254,13 @@ checks**:
 - check 18 accepts a tracked binary only as a UserForm companion or through a
   SHA-256 allowlist entry (#84);
 - check 19 resolves the relative links and anchors in tracked Markdown (#85);
-- check 20 keeps the README's version, regression and static-check facts in
+- checks 20–24 apply per-component source rules in each modelled compilation
+  profile: `VB_Name`, ASCII, `Option Explicit`, no `Option Base`, tabs,
+  trailing white space or open literals; `PtrSafe` on every `Declare` under
+  VBA7 and only there; explicit visibility; no public name in two standard
+  modules; and the layout of `tools/vba_format.py`, whose `--check` fails
+  without writing (#83);
+- check 25 keeps the README's version, regression and static-check facts in
   rendered blocks. Source-derived facts are kept apart from the tag-bound
   certified evidence in `tools/certified-evidence.json`, which is never
   rewritten (#89).
