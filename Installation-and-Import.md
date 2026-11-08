@@ -97,8 +97,15 @@ Repeat step 8 until the command greys out.
 > [!IMPORTANT]
 > Source compatibility and execution certification are different claims. The
 > published v1.4.0 evidence is Excel for Microsoft 365 **64-bit** only. It is
-> not real 32-bit execution evidence, and the repository does not currently
-> declare a formal minimum supported Office/VBA version.
+> not real 32-bit or pre-VBA7 execution evidence.
+
+### Office/VBA support policy
+
+v1.4.1 retains pre-VBA7 legacy 32-bit, VBA7 Win32 and VBA7 Win64 source compatibility. It imposes no new Office 2010/VBA7 minimum and removes no retained family. Pre-VBA7 is best-effort and execution-unverified; no numeric oldest Office release is certified, and not every older version is promised. Only the exact Excel builds and source SHAs in the execution evidence are certified.
+
+A qualified contributor can certify an older host by importing the exact candidate into a clean workbook, compiling, running the full suite and applicable native backend paths, and recording SHA, Excel build, runtime family, Office bitness, assertions, failures and completion/cleanup. VBA7 32-bit evidence does not certify pre-VBA7. #29 remains contributor-dependent v1.5.0 work, not a v1.4.1 blocker. Any future removal requires an explicit compatibility/versioning decision outside this patch.
+
+The paired #34 source documentation records this policy in README requirements and RELEASING legacy-host evidence; until its PR merges, this wiki revision is the prepared support-policy baseline.
 
 ---
 
