@@ -1,5 +1,15 @@
 # 🧪 Testing and Validation
 
+<!-- release-state -->
+Latest release: v1.4.0
+Release status: published
+Development static checks: 31
+Execution evidence: 64-bit only
+32-bit follow-up: #29, v1.5.0, contributor-dependent
+<!-- /release-state -->
+
+The 31-check count is the paired #50 baseline: 25 existing rules plus six release-state rules. The source pin is updated only after this wiki revision is published and verified. Earlier dated counts below remain historical.
+
 > **Published v1.4.0: 80 cases · 643 assertions · 0 failures · 64-bit Excel.**
 
 <div align="center">
@@ -273,16 +283,14 @@ v1.4.0 result above remains 12/12. Branch heads and fixture counts move with dev
 Work is tracked in the [v1.4.1 milestone](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/milestone/4) and its release evidence in
 [`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/release/v1.4.1/docs/releases/v1.4.1/EVIDENCE.md); the former implementation plan was
 retired by #90. PRs #67, #79 and #100 have integrated the tooling into `main`.
-#33's sticky Calculation-exemption implementation remains on `release/v1.4.1`
-pending exact-candidate Excel evidence; it was deliberately excluded from PRs
-#79 and #100.
+As verified on 8 November 2026, #33's sticky Calculation exemption and lifecycle coverage reached main through #106 and #117. The later timer rollback and printer-delay corrections reached main through #118 and #123. The latest supplied source run (1e7ebf0) passed 86 cases and 714 assertions with zero failures and completed cleanup on Excel 16.0.20430.20180, 64-bit. This is increment evidence, not final v1.4.1 release certification.
 These are source/repository checks: they do not launch Excel, compile VBA, or
 execute this suite. Follow the current protected-main review workflow and
 record new execution evidence against the actual candidate SHA.
 
 **32-bit boundary.** Real Office 32-bit execution is still unverified.
 [#29](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/29) remains
-open and contributor-dependent, not an unconditional release gate when no real
+open in v1.5.0 and contributor-dependent, not an unconditional v1.4.1 release gate when no real
 host is available. Shared arithmetic tests do not certify native 32-bit binding.
 
 ---
