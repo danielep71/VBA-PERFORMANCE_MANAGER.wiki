@@ -34,6 +34,18 @@
 
 ---
 
+## Current release assurance
+
+<!-- release-state -->
+Latest release: v1.4.0
+Release status: published
+Development static checks: 31
+Execution evidence: 64-bit only
+32-bit follow-up: #29, v1.5.0, contributor-dependent
+<!-- /release-state -->
+
+The #50 source/wiki baseline adds six release-state rules to the earlier 25-check gate. Until its source PR is merged, this is the prepared paired baseline; it does not change the published v1.4.0 certification. The dated counts below remain historical.
+
 ## ✨ What this Wiki covers
 
 This Wiki is the **technical reference companion** to the repository.
@@ -59,7 +71,7 @@ It documents:
 > `a5390b4c6ca56ebbd87eca121b5167ee5dc09963`; the workbook and provenance
 > manifest are published on the **[release page](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.0)**.
 > Certification is **64-bit only**. Source retains 32-bit branches, but real
-> 32-bit execution remains unverified and tracked in #29.
+> 32-bit execution remains unverified and tracked in #29 (v1.5.0, contributor-dependent).
 >
 > **v1.4.1 is development, not a new certified release.** Its hardening work
 > must not be read as delivered runtime behavior. See [Version History](Version-History).
