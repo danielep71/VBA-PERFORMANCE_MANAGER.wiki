@@ -80,8 +80,9 @@ Checkpoint and statistics validation is **not** governed by `StrictMode`. These 
 | Negative contamination threshold | `ERR_CPM_STATS_BAD_CV_THRESHOLD` |
 | Blank procedure name in `MeasureBaseline` | `ERR_CPM_MEASURE_NO_BASELINE` |
 | No measured harness sample retained | `ERR_CPM_MEASURE_NO_VALID_SAMPLES` |
-| Negative or non-finite timing observation | `ERR_CPM_STATS_OUT_OF_DOMAIN` |
+| Negative or non-finite timing observation (on `main` for v1.4.1: negative, NaN, or above 1E+15 s) | `ERR_CPM_STATS_OUT_OF_DOMAIN` |
 | Blank instance key in the shared TW manager | `ERR_TW_BEGIN_BLANK_KEY` · `ERR_TW_END_BLANK_KEY` · `ERR_TW_ISACTIVE_BLANK_KEY` |
+| Shared instance-key space exhausted after 1E+15 keys (on `main` for v1.4.1) | `ERR_TW_KEY_SPACE_EXHAUSTED` |
 | `Nothing` passed to `cPM_Report_WriteToRange` | `ERR_TW_REPORT_NO_INSTANCE` · `ERR_TW_REPORT_NO_TARGET` |
 
 ---
@@ -117,7 +118,7 @@ All offsets are relative to `vbObjectError`.
 | `+1034` | `ERR_CPM_STATS_BAD_CV_THRESHOLD` | Negative contamination threshold |
 | `+1035` | `ERR_CPM_MEASURE_NO_BASELINE` | Blank procedure name passed to `MeasureBaseline` |
 | `+1036` | `ERR_CPM_MEASURE_NO_VALID_SAMPLES` | No measured sample was retained: every cycle either failed to read or was rejected for backend fallback. The description names which |
-| `+1037` | `ERR_CPM_STATS_OUT_OF_DOMAIN` | Sample vector contains a negative or non-finite value |
+| `+1037` | `ERR_CPM_STATS_OUT_OF_DOMAIN` | Sample vector contains a negative or non-finite value. On `main` for v1.4.1: a negative value, NaN, or a value above 1E+15 seconds |
 
 ### `M_cPM_TimeWasters`
 
@@ -127,6 +128,7 @@ All offsets are relative to `vbObjectError`.
 | `+2201` | `ERR_TW_END_BLANK_KEY` | Blank key passed to `PM_TW_EndSession` |
 | `+2202` | `ERR_TW_ISACTIVE_BLANK_KEY` | Blank key passed to `PM_TW_IsInstanceActive` |
 | `+2203` | `ERR_TW_CALCULATION_UNAVAILABLE` | Calculation suppression requested but no baseline could be captured |
+| `+2204` | `ERR_TW_KEY_SPACE_EXHAUSTED` | On `main` for v1.4.1: the shared instance-key counter has issued 1E+15 keys; it never wraps |
 | `+2600` | `ERR_TW_REPORT_NO_INSTANCE` | `Nothing` instance passed to the report writer |
 | `+2601` | `ERR_TW_REPORT_NO_TARGET` | `Nothing` target range passed to the report writer |
 

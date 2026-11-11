@@ -134,6 +134,12 @@ The presentation companion. Two modes:
 > When you need both the number and the string, measure once and format that value. Two bare calls report two different measurements.
 
 > [!NOTE]
+> Released v1.4.0 splits whole seconds through `Long`, so a supplied value above
+> 2,147,483,647 seconds (about 68 years) raises an overflow. On `main` for v1.4.1,
+> unreleased ([#30](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/30)), any value from 0 to 1E+15 seconds formats exactly, hours
+> never wrap at 24, negatives clamp to 0 and larger values to 1E+15.
+
+> [!NOTE]
 > Nanosecond display precision is presentational. It does not imply measurement resolution at that scale.
 
 ---

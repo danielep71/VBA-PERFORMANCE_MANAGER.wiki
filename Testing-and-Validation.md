@@ -111,6 +111,7 @@ and timer diagnostics before concluding that the backend is defective.
 - `StartTimer` session-state transitions across **all six backends**
 - `ElapsedSeconds` and `ElapsedTime` across all backends
 - formatting an already measured value without a second sample
+- `ElapsedTime` across and beyond the `Long` boundary, up to the 1E+15 s domain (on `main` for v1.4.1)
 - aligned-start timing across all backends
 - raw and cached accessors after a QPC measurement
 - backend 4 `timeGetSystemTime` low-level behaviour
@@ -142,6 +143,7 @@ and timer diagnostics before concluding that the backend is defective.
 - failed QPC and `timeGetSystemTime` start/end reads, invalid `MMTIME` format,
   checkpoint read failure, and `LastReadStatus` after a strict raise
 - blank-key validation in the shared TW manager
+- next-tick alignment: loop-read failure and spin-guard timeout for QPC and method 4, strict and non-strict (on `main` for v1.4.1)
 
 </details>
 
@@ -173,6 +175,8 @@ and timer diagnostics before concluding that the backend is defective.
 - Calculation baseline validity, deliberate exemption, overlapping requests,
   and the rule against inventing a synthetic baseline
 - `ResetEnvironment` idempotence
+- TW instance keys past the `Long` boundary and at exhaustion (on `main` for v1.4.1)
+- the demo buttons' fallback action (on `main` for v1.4.1)
 - **`Class_Terminate`** releasing a shared TW session with all five Application flags restored
 - **instance-key reuse**: 75 create/destroy cycles asserting exact session accounting
 
@@ -187,6 +191,7 @@ and timer diagnostics before concluding that the backend is defective.
 - order independence, and proof the caller's array is never reordered
 - percentile bounds at rank 0, 50 and 100
 - single-sample behaviour, supported-domain validation, and non-finite/negative rejection
+- the 1E+15 s domain bound and the former `[0, 1E+200]` overflow (on `main` for v1.4.1)
 - empty-vector, invalid-percentile, undefined-CV, and bad-threshold behaviour
 - fail-safe contamination and text output when CV is undefined
 - harness sample counts, all-positive samples, blank-name rejection, and
@@ -283,7 +288,7 @@ v1.4.0 result above remains 12/12. Branch heads and fixture counts move with dev
 Work is tracked in the [v1.4.1 milestone](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/milestone/4) and its release evidence in
 [`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/release/v1.4.1/docs/releases/v1.4.1/EVIDENCE.md); the former implementation plan was
 retired by #90. PRs #67, #79 and #100 have integrated the tooling into `main`.
-As verified on 8 November 2026, #33's sticky Calculation exemption and lifecycle coverage reached main through #106 and #117. The later timer rollback and printer-delay corrections reached main through #118 and #123. The latest supplied source run (1e7ebf0) passed 86 cases and 714 assertions with zero failures and completed cleanup on Excel 16.0.20430.20180, 64-bit. This is increment evidence, not final v1.4.1 release certification.
+As verified on 8 November 2026, #33's sticky Calculation exemption and lifecycle coverage reached main through #106 and #117. The later timer rollback and printer-delay corrections reached main through #118 and #123. As verified on 11 November 2026, #44, #30, #35, #73 and #32 reached main through #148 as `beb7e69`. The integrated source run on `3d61981`, whose tree is identical, passed 93 cases and 861 assertions with zero failures and completed cleanup on Excel 16.0.20430.20180, 64-bit. This is increment evidence, not final v1.4.1 release certification.
 These are source/repository checks: they do not launch Excel, compile VBA, or
 execute this suite. Follow the current protected-main review workflow and
 record new execution evidence against the actual candidate SHA.

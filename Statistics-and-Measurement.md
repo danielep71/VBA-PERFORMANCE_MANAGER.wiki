@@ -340,6 +340,11 @@ Every routine accepts a **timing observation vector** — a `Double()` of finite
 non-negative values. The vector is yours to keep, export and post-process; it
 simply has to remain a set of elapsed times.
 
+On `main` for v1.4.1, unreleased ([#32](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/32)), the domain is bounded at
+1E+15 seconds (about 31.7 million years). Within it no statistic can overflow;
+a larger value is rejected. Released v1.4.0 accepts values up to 1E+300, so an
+extreme vector such as `[0, 1E+200]` can overflow the standard deviation.
+
 > [!NOTE]
 > Out-of-domain data is rejected at a single gate with
 > `ERR_CPM_STATS_OUT_OF_DOMAIN`, naming the offending index and reason.
@@ -478,7 +483,7 @@ End If
 | Negative contamination threshold | `ERR_CPM_STATS_BAD_CV_THRESHOLD` |
 | Blank baseline procedure name | `ERR_CPM_MEASURE_NO_BASELINE` |
 | No measured sample retained — every cycle failed or was rejected | `ERR_CPM_MEASURE_NO_VALID_SAMPLES` |
-| Negative or non-finite observation | `ERR_CPM_STATS_OUT_OF_DOMAIN` |
+| Negative or non-finite observation (on `main` for v1.4.1: negative, NaN, or above 1E+15 s) | `ERR_CPM_STATS_OUT_OF_DOMAIN` |
 
 Any error raised by the measured procedure itself propagates to the caller after the worker instance has been cleaned up.
 

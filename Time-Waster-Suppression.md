@@ -148,6 +148,8 @@ Each instance receives its shared-TW key from a module-level counter, **not** fr
 >
 > The counter and the session store share a module-global lifetime, so a project reset clears both together and a key can never be reissued while a stale registration survives. Fixed in v1.2.0.
 
+On `main` for v1.4.1, unreleased ([#35](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/35)): the counter is a `Double`, exact up to 1E+15 keys, and beyond that it raises `ERR_TW_KEY_SPACE_EXHAUSTED` instead of wrapping, because a live instance can hold a cached key. Released v1.4.0 keeps a `Long` counter, which overflows after 2,147,483,647 keys.
+
 ---
 
 ## 📋 Practical examples
