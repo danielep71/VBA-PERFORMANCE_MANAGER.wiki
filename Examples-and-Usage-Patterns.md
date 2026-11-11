@@ -99,7 +99,6 @@ Public Sub Example_Benchmark()
 
     S = cPM.MeasureProcedure("Workload_WriteRange", 30, 3, _
                              cPM_MethodQPC, FailedReads, LastFailure, Rejected)
-    Debug.Print cPM.Stats_Text(S, "Write 10k cells")
 
     'A negative count means the run ended before classifying anything, so
     'nothing was published and Err carried the diagnosis instead
@@ -109,14 +108,15 @@ Public Sub Example_Benchmark()
         Debug.Print "Failed reads=" & FailedReads & _
                     "; rejected for fallback=" & Rejected & _
                     "; last status=" & LastFailure
-        If Rejected > 0 Then
-            Debug.Print ">>> Some cycles fell back; this host may not start " & _
-                        "the requested backend."
+        If FailedReads <> 0 Or Rejected <> 0 Then
+            'A shortened vector can come with zero failed reads
+            Debug.Print ">>> Incomplete measurement. No summary drawn."
+        Else
+            Debug.Print cPM.Stats_Text(S, "Write 10k cells")
+            If cPM.Stats_IsContaminated(S) Then
+                Debug.Print ">>> High relative spread. Inspect conditions and repeat."
+            End If
         End If
-    End If
-
-    If cPM.Stats_IsContaminated(S) Then
-        Debug.Print ">>> High relative spread. Inspect conditions and repeat."
     End If
 
     cPM.ResetEnvironment
@@ -140,21 +140,31 @@ Public Sub Example_CompareApproaches()
     Dim cPM As cPerformanceManager
     Dim A() As Double, B() As Double
     Dim MedianA As Double, MedianB As Double
+    Dim FailedA As Long, RejectedA As Long, StatusA As cPM_ReadStatus
+    Dim FailedB As Long, RejectedB As Long, StatusB As cPM_ReadStatus
 
     Set cPM = New cPerformanceManager
 
-    A = cPM.MeasureProcedure("Approach_CellByCell", 20, 3, cPM_MethodQPC)
-    B = cPM.MeasureProcedure("Approach_BulkArray", 20, 3, cPM_MethodQPC)
+    A = cPM.MeasureProcedure("Approach_CellByCell", 20, 3, cPM_MethodQPC, _
+                             FailedA, StatusA, RejectedA)
+    B = cPM.MeasureProcedure("Approach_BulkArray", 20, 3, cPM_MethodQPC, _
+                             FailedB, StatusB, RejectedB)
 
-    Debug.Print cPM.Stats_Text(A, "Cell by cell")
-    Debug.Print cPM.Stats_Text(B, "Bulk array")
-
-    MedianA = cPM.Stats_Median(A)
-    MedianB = cPM.Stats_Median(B)
-    If MedianB > 0# Then
-        Debug.Print "Median speedup: " & Format$(MedianA / MedianB, "0.00") & "x"
+    'Compare only complete evidence: no failed reads and no rejected cycles
+    If FailedA <> 0 Or RejectedA <> 0 Or FailedB <> 0 Or RejectedB <> 0 Then
+        Debug.Print ">>> Incomplete measurement. No conclusion drawn."
+    ElseIf cPM.Stats_IsContaminated(A) Or cPM.Stats_IsContaminated(B) Then
+        Debug.Print ">>> One or both runs are noisy. No conclusion drawn."
     Else
-        Debug.Print "Median speedup unresolved: comparison median is zero."
+        Debug.Print cPM.Stats_Text(A, "Cell by cell")
+        Debug.Print cPM.Stats_Text(B, "Bulk array")
+        MedianA = cPM.Stats_Median(A)
+        MedianB = cPM.Stats_Median(B)
+        If MedianB > 0# Then
+            Debug.Print "Median speedup: " & Format$(MedianA / MedianB, "0.00") & "x"
+        Else
+            Debug.Print "Median speedup unresolved: comparison median is zero."
+        End If
     End If
 
     cPM.ResetEnvironment

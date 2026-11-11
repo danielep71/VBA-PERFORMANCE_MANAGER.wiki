@@ -75,16 +75,21 @@ Public Sub QuickStart_Benchmark()
     Dim cPM As cPerformanceManager
     Dim S() As Double
     Dim FailedReads As Long
+    Dim Rejected As Long
     Dim LastFailure As cPM_ReadStatus
 
     On Error GoTo CleanFail
     Set cPM = New cPerformanceManager
 
     S = cPM.MeasureProcedure("MyWorkload", 20, 3, _
-                             cPM_MethodQPC, FailedReads, LastFailure)
-    Debug.Print cPM.Stats_Text(S, "My workload")
-    Debug.Print "Failed reads: " & FailedReads & _
+                             cPM_MethodQPC, FailedReads, LastFailure, Rejected)
+    Debug.Print "Failed reads: " & FailedReads & "; rejected: " & Rejected & _
                 "; last status: " & LastFailure
+    If FailedReads = 0 And Rejected = 0 Then
+        Debug.Print cPM.Stats_Text(S, "My workload")
+    Else
+        Debug.Print ">>> Incomplete measurement. Repeat before using the numbers."
+    End If
 
 CleanExit:
     If Not cPM Is Nothing Then

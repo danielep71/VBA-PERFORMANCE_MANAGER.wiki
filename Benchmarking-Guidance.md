@@ -184,6 +184,7 @@ Public Sub Benchmark_RecommendedPattern()
     Dim cPM As cPerformanceManager
     Dim S() As Double
     Dim FailedReads As Long
+    Dim Rejected As Long
     Dim LastFailure As cPM_ReadStatus
 
     On Error GoTo CleanFail
@@ -191,16 +192,21 @@ Public Sub Benchmark_RecommendedPattern()
 
     cPM.StrictMode = True
     S = cPM.MeasureProcedure("Workload_WriteRange", 20, 3, _
-                             cPM_MethodQPC, FailedReads, LastFailure)
+                             cPM_MethodQPC, FailedReads, LastFailure, Rejected)
+
+    'A shortened vector can come with zero failed reads: check both counts
+    Debug.Print "Failed reads: " & FailedReads & "; rejected: " & Rejected & _
+                "; last status: " & LastFailure
+    If FailedReads <> 0 Or Rejected <> 0 Then
+        Debug.Print ">>> Incomplete measurement. Repeat before acting on it."
+        GoTo CleanExit
+    End If
 
     Debug.Print cPM.Stats_Text(S, "Write 10k cells")
 
     If cPM.Stats_IsContaminated(S) Then
         Debug.Print ">>> High relative spread. Inspect conditions and repeat."
     End If
-
-    Debug.Print "Failed reads: " & FailedReads & _
-                "; last status: " & LastFailure
 
 CleanExit:
     If Not cPM Is Nothing Then
