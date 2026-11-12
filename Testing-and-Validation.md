@@ -8,7 +8,7 @@ Execution evidence: 64-bit only
 32-bit follow-up: #29, v1.5.0, contributor-dependent
 <!-- /release-state -->
 
-The 31-check count is the paired #50 baseline: 25 existing rules plus six release-state rules. The source pin is updated only after this wiki revision is published and verified. Earlier dated counts below remain historical.
+The 31 development checks are the earlier 25 rules plus the six release-state rules of #50, on `main` since #130. The source pin is updated only after a wiki revision is published and verified. Earlier dated counts below remain historical.
 
 > **Published v1.4.0: 80 cases · 643 assertions · 0 failures · 64-bit Excel.**
 
@@ -280,6 +280,10 @@ on 3 November 2026, `main` at `cac3a4c` (PR #100) and `release/v1.4.1` at
   certified evidence in `tools/certified-evidence.json`, which is never
   rewritten (#89).
 
+That numbering is the 3 November gate. Since #130, the six release-state
+checks of #50 take positions 25–30 and the README-facts check is check 31;
+[`tools/gate_checks.py`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/tools/gate_checks.py) holds the current list.
+
 CI on that branch also runs Ruff, strict mypy, actionlint, unittest discovery
 over `tools/` (#81) and the workflow hardening tests (#80). Dependabot, a
 weekly external-link check and an OpenSSF Scorecard workflow for the default
@@ -289,7 +293,7 @@ Work is tracked in the [v1.4.1 milestone](https://github.com/danielep71/VBA-PERF
 [`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/release/v1.4.1/docs/releases/v1.4.1/EVIDENCE.md); the former implementation plan was
 retired by #90. PRs #67, #79 and #100 have integrated the tooling into `main`.
 As verified on 8 November 2026, #33's sticky Calculation exemption and lifecycle coverage reached main through #106 and #117. The later timer rollback and printer-delay corrections reached main through #118 and #123. As verified on 11 November 2026, #44, #30, #35, #73 and #32 reached main through #148 as `beb7e69`. The integrated source run on `3d61981`, whose tree is identical, passed 93 cases and 861 assertions with zero failures and completed cleanup on Excel 16.0.20430.20180, 64-bit. This is increment evidence, not final v1.4.1 release certification.
-#77's measurement examples and the local Excel tools of #138 and #11 reached main through #151 as `8e1f012`. Its VBA is byte-identical to `307c703`, which passed 93 cases and 861 assertions, ran all four measurement examples with zero failed reads and rejected samples, and passed workbook Sync and Export on the same Excel host. The tools are described in [`docs/LOCAL_EXCEL_TOOLS.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/LOCAL_EXCEL_TOOLS.md); `tools/Invoke-ExcelBatch.ps1` runs several commits from one manifest.
+#77's measurement examples and the local Excel tools of #138 and #11 reached main through #151 as `8e1f012`. Its VBA is byte-identical to `307c703`, which passed 93 cases and 861 assertions, ran all four measurement examples with zero failed reads and rejected samples, and passed workbook Sync and Export on the same Excel host. The tools are described in [`docs/LOCAL_EXCEL_TOOLS.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/LOCAL_EXCEL_TOOLS.md); `tools/Invoke-ExcelBatch.ps1` runs several commits from one manifest; review a pull request's whole diff, `tools/` included, before batching its head, because its code runs with your user's rights. The documentation audit of every tracked Markdown file (#159–#161) reached main through #162 as `0715216`; it is documentation only. The [release procedure](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/RELEASING.md) now states the release-state order: publish the wiki, pin it, update the README claims, then tag.
 These are source/repository checks: they do not launch Excel, compile VBA, or
 execute this suite. Follow the current protected-main review workflow and
 record new execution evidence against the actual candidate SHA.

@@ -26,8 +26,8 @@
 | **6** | timing backends behind one session-bound interface |
 | **44** | public members — 25 methods and 19 properties |
 | **80** | regression cases and **643** assertions; published v1.4.0 result: 0 failures on 64-bit Excel |
-| **30** | named error values — 24 class and 6 companion-module errors |
-| **12** | static checks in the published v1.4.0 evidence; as verified on 3 November 2026, `main` and `release/v1.4.1` both have 25 (component inventory #82, tracked-binary review #84, Markdown links #85, VBA source rules and layout #83, README facts #89), independently of Excel execution |
+| **30** | named error values — 24 class and 6 companion-module errors (31 on `main` for v1.4.1, which adds `ERR_TW_KEY_SPACE_EXHAUSTED`, #35) |
+| **12** | static checks in the published v1.4.0 evidence; as verified on 3 November 2026, `main` and `release/v1.4.1` both have 25 (component inventory #82, tracked-binary review #84, Markdown links #85, VBA source rules and layout #83, README facts #89); since #130 both have 31, adding the six release-state rules of #50. All are independent of Excel execution |
 | **2** | files to import. No reference, no add-in, no DLL |
 
 </div>
@@ -44,7 +44,7 @@ Execution evidence: 64-bit only
 32-bit follow-up: #29, v1.5.0, contributor-dependent
 <!-- /release-state -->
 
-The #50 source/wiki baseline adds six release-state rules to the earlier 25-check gate. Until its source PR is merged, this is the prepared paired baseline; it does not change the published v1.4.0 certification. The dated counts below remain historical.
+The 31 development checks are the earlier 25-check gate plus the six release-state rules of #50, on `main` since #130. They do not change the published v1.4.0 certification. The dated counts below remain historical.
 
 ## ✨ What this Wiki covers
 

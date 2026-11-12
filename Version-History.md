@@ -8,7 +8,7 @@ Execution evidence: 64-bit only
 32-bit follow-up: #29, v1.5.0, contributor-dependent
 <!-- /release-state -->
 
-The 31-check count is the prepared paired #50 source/wiki baseline. Dated counts below describe their historical checkpoints; published v1.4.0 certification is unchanged.
+The 31 development checks are the earlier 25-check gate plus #50's six release-state rules, on `main` since #130. Dated counts below describe their historical checkpoints; published v1.4.0 certification is unchanged.
 
 Release history and current development status for VBA Performance Manager.
 
@@ -55,7 +55,7 @@ and `release/v1.4.1` had **16 static checks**; retained v1.4.0 evidence remains
 the tracked VBA component inventory (#82), the tracked-binary review (#84), the
 Markdown link check (#85), five VBA source-rule and layout checks (#83) and the
 README facts check (#89). PR #100 brought them to `main` as `cac3a4c`, which also
-had 25 at that checkpoint. #33's runtime change was withdrawn for that merge. As verified on 8 November 2026, its implementation and lifecycle coverage subsequently reached main through #106 and #117; the timer rollback and printer-delay corrections followed through #118 and #123. As verified on 11 November 2026, PR #148 brought #44, #30, #35, #73 and #32 to main as `beb7e69`, after an integrated Excel run of 93 cases, 861 assertions and 0 failures. PR #151 followed as `8e1f012` with #77's measurement examples, which now require zero failed reads and zero rejected samples, and the local Excel tools of #138 and #11. #72's ZIP packaging/tooling is implemented, while the actual package,
+had 25 at that checkpoint. #33's runtime change was withdrawn for that merge. As verified on 8 November 2026, its implementation and lifecycle coverage subsequently reached main through #106 and #117; the timer rollback and printer-delay corrections followed through #118 and #123. As verified on 11 November 2026, PR #148 brought #44, #30, #35, #73 and #32 to main as `beb7e69`, after an integrated Excel run of 93 cases, 861 assertions and 0 failures. PR #151 followed as `8e1f012` with #77's measurement examples, which now require zero failed reads and zero rejected samples, and the local Excel tools of #138 and #11. A documentation audit (#159–#161) followed through #162 as `0715216`: it corrected README, INSTALLATION, CONTRIBUTING, RELEASING, SECURITY, the CHANGELOG and `docs/`, and added a "Changed in v1.4.1 (unreleased)" summary to the README. #72's ZIP packaging/tooling is implemented, while the actual package,
 hashes and extracted-workbook smoke test remain pending. These additions are
 not a new Excel certification. Current status lives in the issues of the
 [v1.4.1 milestone](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/milestone/4), and the release evidence in
