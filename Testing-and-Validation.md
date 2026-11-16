@@ -246,8 +246,13 @@ See the **[release and provenance](https://github.com/danielep71/VBA-PERFORMANCE
 
 | Published asset | SHA-256 |
 |---|---|
-| `PERFORMANCE.MANAGER.xlsm` | `5eddd6473e43a5c9fb12a97f3d00c07117843368165082c947c953003ed7b4a2` |
-| `release-manifest.json` | `d13567b416c39dd0b62f2eaf4767f25d21a9daa300d8e7e8b2dc81db3fa8119f` |
+| `PERFORMANCE.MANAGER.xlsm` | `4b2c4c4bedc31f70ab6dc48c8e0a0f7ab34db0412182e95b1fa7ad4220704fc5` |
+| `release-manifest.json` | `c5d5438d937b5e67351cd111d0bf405ce8b08ad564c5b8e1961a77984ea7eb2e` |
+
+On 16 November 2026 the workbook was re-issued without the document metadata
+of the machine it was saved on (#191); the VBA project and every other part are
+byte-identical, and the manifest changed only in the workbook digest. The
+originally published digests were `5eddd647…` and `d13567b4…`.
 
 The manifest names the workbook `PERFORMANCE MANAGER.xlsm`; GitHub's uploaded
 asset uses dots. The matching digest establishes file identity, not an automated
