@@ -147,8 +147,8 @@ Results are written to a dedicated worksheet log and summarised in the Immediate
 
 > [!IMPORTANT]
 > Require a complete run with zero failures and the expected case inventory for
-> the exact source revision. The v1.4.1 suite invokes 93 cases; its certified
-> counts are in [`EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md). Published v1.4.0 evidence is 80 cases
+> the exact source revision. Published v1.4.1 evidence is 93 cases and 861
+> assertions ([`EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md)); published v1.4.0 evidence is 80 cases
 > and 643 assertions; future suites may change. Do not accept a truncated zero-failure
 > run or hard-code an older release's counts into future acceptance checks.
 

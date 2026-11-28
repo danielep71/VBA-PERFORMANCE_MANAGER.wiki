@@ -9,7 +9,7 @@
 [![Excel VBA](https://img.shields.io/badge/Excel_VBA-source_support_32%20%2F%2064--bit-217346?style=for-the-badge&logo=microsoft-excel&logoColor=white)](https://github.com/danielep71/vba-performance_manager)
 [![Pure VBA](https://img.shields.io/badge/Implementation-Pure_VBA-00599C?style=for-the-badge)](https://github.com/danielep71/vba-performance_manager)
 [![QPC](https://img.shields.io/badge/Default_Backend-QueryPerformanceCounter-c2185b?style=for-the-badge)](Timer-Methods)
-[![Regression](https://img.shields.io/badge/v1.4.0-80_Cases_·_643_Assertions-d97706?style=for-the-badge)](Testing-and-Validation)
+[![Regression](https://img.shields.io/badge/v1.4.1-93_Cases_·_861_Assertions-2ea44f?style=for-the-badge)](Testing-and-Validation)
 [![Statistics](https://img.shields.io/badge/Statistics-Median_·_P95_·_CV-0f766e?style=for-the-badge)](Statistics-and-Measurement)
 [![Version](https://img.shields.io/badge/Release-1.4.1-6f42c1?style=for-the-badge)](Version-History)
 
@@ -25,7 +25,7 @@
 |---:|:---|
 | **6** | timing backends behind one session-bound interface |
 | **44** | public members — 25 methods and 19 properties |
-| **93** | regression cases in the v1.4.1 source; published v1.4.0 result: 80 cases, 643 assertions, 0 failures on 64-bit Excel |
+| **93** | regression cases and **861** assertions; published v1.4.1 result: 0 failures on 64-bit Excel (v1.4.0: 80 cases, 643 assertions) |
 | **31** | named error values — 24 class and 7 companion-module errors (v1.4.1 adds `ERR_TW_KEY_SPACE_EXHAUSTED`, #35; v1.4.0 has 30) |
 | **31** | static checks in v1.4.1, against 12 in the published v1.4.0 evidence. New ones include component inventory #82, tracked-binary review #84, Markdown links #85, VBA source rules and layout #83, README facts #89 and the six release-state rules of #50. All are independent of Excel execution |
 | **2** | files to import. No reference, no add-in, no DLL |
@@ -67,12 +67,12 @@ It documents:
 > A backend is bound when the session starts, and every elapsed-time read is validated against that same backend. Rollover arithmetic, unsigned 32-bit conversion, timer-resolution lifecycle, and shared Excel state coordination are all handled explicitly rather than left to the caller. Backwards-clock detection is reachable only where a negative delta is not absorbed by wrap correction — backend 2 on 64-bit Office and backend 6; see [Known Limitations](Known-Limitations#%EF%B8%8F-wrap-corrected-backends-cannot-detect-a-backward-step).
 
 > [!NOTE]
-> This wiki documents **v1.4.1, released on 30 November 2026**. The Release
-> package `VBA-Performance-Manager-v1.4.1.zip` and the provenance manifest are
-> published on the **[release page](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.1)**, and its
-> certification record is in [`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md).
-> This wiki revision is published before the v1.4.1 tag, as the
-> [release procedure](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/RELEASING.md) requires.
+> This wiki documents **v1.4.1, released on 28 November 2026**. Its tag targets
+> `189668851754ec10e4c86d02f2e12b16739a54a5`, certified with 93 cases, 861
+> assertions and 0 failures on Microsoft Excel 16.0.20527.20194, 64-bit. The
+> Release package `VBA-Performance-Manager-v1.4.1.zip` and the provenance
+> manifest are published on the **[release page](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.1)**,
+> and the full certification record is in [`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md).
 > Certification is **64-bit only**. Source retains 32-bit branches, but real
 > 32-bit execution remains unverified and tracked in #29 (v1.5.0, contributor-dependent).
 >

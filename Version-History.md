@@ -29,7 +29,7 @@ This page is a navigable summary, not a second release ledger.
 
 | Version | Date | Status | Theme |
 |:---:|:---:|---|---|
-| **[1.4.1](#-version-141)** | 2026-11-30 | Current | Boundary hardening · failure paths · release assurance |
+| **[1.4.1](#-version-141)** | 2026-11-28 | Current | Boundary hardening · failure paths · release assurance |
 | **[1.4.0](#-version-140)** | 2026-08-31 | Superseded | Measurement integrity · backend-homogeneous samples |
 | **[1.3.0](#-version-130)** | 2026-08-16 | Superseded | Evidence · named values · honest measurement failures |
 | **[1.2.0](#-version-120)** | 2026-08-16 | Superseded | Correctness hardening · measurement vectors · statistics |
@@ -40,7 +40,7 @@ This page is a navigable summary, not a second release ledger.
 
 ## 🧭 Version 1.4.1
 
-**Release date:** 2026-11-30
+**Release date:** 2026-11-28 (the tagged changelog section carries the planned date, 2026-11-30)
 
 **Theme: boundary hardening, failure paths and release assurance.**
 
@@ -54,7 +54,7 @@ one new named error, and the project is relicensed to Apache 2.0.
 | | |
 |---|---|
 | Status | **Published, latest release** |
-| Certification | Recorded in [`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md) and on the release page; the suite invokes 93 cases; 31 static checks |
+| Certification | 93 cases · 861 assertions · 0 failures on Microsoft Excel 16.0.20527.20194, 64-bit, at `189668851754ec10e4c86d02f2e12b16739a54a5`; 31/31 static checks. Record: [`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md) |
 | Assets | [`VBA-Performance-Manager-v1.4.1.zip` (workbook, `LICENSE`, `NOTICE`) and provenance manifest](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.1) |
 | Licence | Apache License 2.0; v1.4.0 and earlier remain available under MIT |
 | Architecture boundary | 32-bit source branches retained; real 32-bit execution unverified (#29, v1.5.0, contributor-dependent) |

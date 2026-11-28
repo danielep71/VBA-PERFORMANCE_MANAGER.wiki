@@ -10,14 +10,14 @@ Execution evidence: 64-bit only
 
 v1.4.1's 31 static checks are the earlier 25 rules plus the six release-state rules of #50. The source pin is updated only after a wiki revision is published and verified. Earlier dated counts below remain historical.
 
-> **v1.4.1: the suite invokes 93 cases; the release certification record is in [`EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md).**
+> **Published v1.4.1: 93 cases · 861 assertions · 0 failures · 64-bit Excel.** The certification record is in [`EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md).
 >
 > **Published v1.4.0: 80 cases · 643 assertions · 0 failures · 64-bit Excel.**
 
 <div align="center">
 
 [![Cases](https://img.shields.io/badge/Cases-93-217346?style=flat-square)](#%EF%B8%8F-what-the-suite-covers)
-[![Assertions](https://img.shields.io/badge/v1.4.0_Assertions-643-d97706?style=flat-square)](#%EF%B8%8F-what-the-suite-covers)
+[![Assertions](https://img.shields.io/badge/v1.4.1_Assertions-861-2ea44f?style=flat-square)](#%EF%B8%8F-what-the-suite-covers)
 [![Helpers](https://img.shields.io/badge/Assertion_Helpers-8-00599C?style=flat-square)](#-the-assertion-library)
 [![Log](https://img.shields.io/badge/Output-Worksheet_Log-0f766e?style=flat-square)](#-output)
 
@@ -240,14 +240,22 @@ Progress appears in the status bar as the run proceeds.
 
 Three distinct things, kept separate on purpose.
 
-**Latest release — v1.4.1.** Released 30 November 2026. The suite invokes
-**93 cases**, and the gate has **31 static checks**. The release certification
-record (exact source SHA, Excel build and bitness, case and assertion counts,
-and the package and manifest digests) is in
+**Latest release — v1.4.1.** Released 28 November 2026 at
+`189668851754ec10e4c86d02f2e12b16739a54a5`: **93 cases, 861 assertions,
+0 failures**, on Microsoft Excel **64-bit**, build 16.0.20527.20194, with the
+four measurement usage examples also passing. The static result is **31/31**.
+The full certification record (runner records, workbook build and smoke test,
+and the deviations) is in
 [`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md)
 and on the **[release page](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.1)**.
 The workbook is published only inside `VBA-Performance-Manager-v1.4.1.zip`,
 together with `LICENSE` and `NOTICE`, beside `release-manifest.json` (#72).
+
+| Published asset | SHA-256 |
+|---|---|
+| `VBA-Performance-Manager-v1.4.1.zip` | `0411b6e167cb4e9556b8ddd11adce462f2120fb83399ecb3b5f39a2fed8f29ec` |
+| `release-manifest.json` | `02d893480d0f7d98c590ef05359533415d8f41abbf041eebd3cd6b00e941c9d9` |
+| `PERFORMANCE MANAGER.xlsm` (in the package) | `60f999e65f86f4dfbd976eab66326424f5f07b8d05deda07458ac1b3ec02778c` |
 
 **Previous published evidence — v1.4.0.** Released 31 August 2026 at
 `a5390b4c6ca56ebbd87eca121b5167ee5dc09963`: **80 cases, 643 assertions,
