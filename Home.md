@@ -11,7 +11,7 @@
 [![QPC](https://img.shields.io/badge/Default_Backend-QueryPerformanceCounter-c2185b?style=for-the-badge)](Timer-Methods)
 [![Regression](https://img.shields.io/badge/v1.4.0-80_Cases_·_643_Assertions-d97706?style=for-the-badge)](Testing-and-Validation)
 [![Statistics](https://img.shields.io/badge/Statistics-Median_·_P95_·_CV-0f766e?style=for-the-badge)](Statistics-and-Measurement)
-[![Version](https://img.shields.io/badge/Release-1.4.0-6f42c1?style=for-the-badge)](Version-History)
+[![Version](https://img.shields.io/badge/Release-1.4.1-6f42c1?style=for-the-badge)](Version-History)
 
 </div>
 
@@ -25,9 +25,9 @@
 |---:|:---|
 | **6** | timing backends behind one session-bound interface |
 | **44** | public members — 25 methods and 19 properties |
-| **80** | regression cases and **643** assertions; published v1.4.0 result: 0 failures on 64-bit Excel |
-| **30** | named error values — 24 class and 6 companion-module errors (31 on `main` for v1.4.1, which adds `ERR_TW_KEY_SPACE_EXHAUSTED`, #35) |
-| **12** | static checks in the published v1.4.0 evidence; as verified on 3 November 2026, `main` and `release/v1.4.1` both have 25 (component inventory #82, tracked-binary review #84, Markdown links #85, VBA source rules and layout #83, README facts #89); since #130 both have 31, adding the six release-state rules of #50. All are independent of Excel execution |
+| **93** | regression cases in the v1.4.1 source; published v1.4.0 result: 80 cases, 643 assertions, 0 failures on 64-bit Excel |
+| **31** | named error values — 24 class and 7 companion-module errors (v1.4.1 adds `ERR_TW_KEY_SPACE_EXHAUSTED`, #35; v1.4.0 has 30) |
+| **31** | static checks in v1.4.1, against 12 in the published v1.4.0 evidence. New ones include component inventory #82, tracked-binary review #84, Markdown links #85, VBA source rules and layout #83, README facts #89 and the six release-state rules of #50. All are independent of Excel execution |
 | **2** | files to import. No reference, no add-in, no DLL |
 
 </div>
@@ -37,14 +37,14 @@
 ## Current release assurance
 
 <!-- release-state -->
-Latest release: v1.4.0
+Latest release: v1.4.1
 Release status: published
 Development static checks: 31
 Execution evidence: 64-bit only
 32-bit follow-up: #29, v1.5.0, contributor-dependent
 <!-- /release-state -->
 
-The 31 development checks are the earlier 25-check gate plus the six release-state rules of #50, on `main` since #130. They do not change the published v1.4.0 certification. The dated counts below remain historical.
+v1.4.1's 31 static checks are the earlier 25-check gate plus the six release-state rules of #50. They are static checks, not Excel certification: the v1.4.1 certification record is in [`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md) and on the [release page](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.1). Earlier releases' certification is unchanged, and the dated counts below remain historical.
 
 ## ✨ What this Wiki covers
 
@@ -67,14 +67,19 @@ It documents:
 > A backend is bound when the session starts, and every elapsed-time read is validated against that same backend. Rollover arithmetic, unsigned 32-bit conversion, timer-resolution lifecycle, and shared Excel state coordination are all handled explicitly rather than left to the caller. Backwards-clock detection is reachable only where a negative delta is not absorbed by wrap correction — backend 2 on 64-bit Office and backend 6; see [Known Limitations](Known-Limitations#%EF%B8%8F-wrap-corrected-backends-cannot-detect-a-backward-step).
 
 > [!NOTE]
-> This wiki documents **v1.4.0, released on 31 August 2026**. Its tag targets
-> `a5390b4c6ca56ebbd87eca121b5167ee5dc09963`; the workbook and provenance
-> manifest are published on the **[release page](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.0)**.
+> This wiki documents **v1.4.1, released on 30 November 2026**. The Release
+> package `VBA-Performance-Manager-v1.4.1.zip` and the provenance manifest are
+> published on the **[release page](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.1)**, and its
+> certification record is in [`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md).
+> This wiki revision is published before the v1.4.1 tag, as the
+> [release procedure](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/RELEASING.md) requires.
 > Certification is **64-bit only**. Source retains 32-bit branches, but real
 > 32-bit execution remains unverified and tracked in #29 (v1.5.0, contributor-dependent).
 >
-> **v1.4.1 is development, not a new certified release.** Its hardening work
-> must not be read as delivered runtime behavior. See [Version History](Version-History).
+> v1.4.0, released on 31 August 2026 with tag target
+> `a5390b4c6ca56ebbd87eca121b5167ee5dc09963`, keeps its published
+> **[release page](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.0)**.
+> What changed in v1.4.1 is summarised in [Version History](Version-History).
 
 ---
 
@@ -158,7 +163,7 @@ RELEASING.md                             Maintainer release procedure
 > Import **`M_cPM_TIMEWASTERS.bas` first**. The class calls `PM_TW_NewInstanceKey`, so importing the class alone will not compile.
 
 > [!NOTE]
-> The demo workbook is distributed as a **[Release asset](https://github.com/danielep71/vba-performance_manager/releases)** rather than versioned in the repository. Binary Excel files do not diff, so every update would store a full copy.
+> The demo workbook is distributed as a **[Release asset](https://github.com/danielep71/vba-performance_manager/releases)** rather than versioned in the repository. From v1.4.1 it ships inside `VBA-Performance-Manager-vX.Y.Z.zip`, together with `LICENSE` and `NOTICE`. Binary Excel files do not diff, so every update would store a full copy.
 
 ---
 
@@ -180,7 +185,7 @@ RELEASING.md                             Maintainer release procedure
 | [Error Handling and Strict Mode](Error-Handling-and-Strict-Mode) | Error constants and raise policy |
 | [Architecture and Internal Design](Architecture-and-Internal-Design) | Internals and design reasoning |
 | [Benchmarking Guidance](Benchmarking-Guidance) | Practical measurement discipline |
-| [Testing and Validation](Testing-and-Validation) | The published 80-case regression suite and evidence boundaries |
+| [Testing and Validation](Testing-and-Validation) | The regression suite (93 cases in v1.4.1) and evidence boundaries |
 | [Examples and Usage Patterns](Examples-and-Usage-Patterns) | Worked patterns |
 | [Known Limitations](Known-Limitations) | Documented boundaries |
 | [FAQ](FAQ) | Common questions |

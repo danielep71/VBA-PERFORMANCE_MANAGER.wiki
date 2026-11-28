@@ -148,7 +148,7 @@ Each instance receives its shared-TW key from a module-level counter, **not** fr
 >
 > The counter and the session store share a module-global lifetime, so a project reset clears both together and a key can never be reissued while a stale registration survives. Fixed in v1.2.0.
 
-On `main` for v1.4.1, unreleased ([#35](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/35)): the counter is a `Double`, exact up to 1E+15 keys, and beyond that it raises `ERR_TW_KEY_SPACE_EXHAUSTED` instead of wrapping, because a live instance can hold a cached key. Released v1.4.0 keeps a `Long` counter, which overflows after 2,147,483,647 keys.
+From v1.4.1 ([#35](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/35)), the counter is a `Double`, exact up to 1E+15 keys, and beyond that it raises `ERR_TW_KEY_SPACE_EXHAUSTED` instead of wrapping, because a live instance can hold a cached key. v1.4.0 and earlier keep a `Long` counter, which overflows after 2,147,483,647 keys.
 
 ---
 
@@ -213,9 +213,11 @@ Both capture and apply paths guard on `Workbooks.Count`.
 - the workbook-less baseline is not evidence of a previously observed mode.
 
 > [!WARNING]
-> In released v1.4.0, the recorded exemption is not a reliable scope-wide guard:
-> later manager operations can re-enter Calculation handling. The sticky-state
-> correction is still open in [#33](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/33).
+> From v1.4.1 ([#33](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/33)), the exemption lasts
+> for the rest of the shared scope: an exempt scope never reads, writes or
+> restores Calculation, and final teardown clears the exemption. In v1.4.0 and
+> earlier, the recorded exemption is not a reliable scope-wide guard: later
+> manager operations can re-enter Calculation handling.
 > Keep the workbook set stable and close the scope before lifecycle changes.
 > See [Known Limitations](Known-Limitations#-calculation-control-requires-a-stable-workbook-set).
 

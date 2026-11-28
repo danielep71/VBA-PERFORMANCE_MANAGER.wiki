@@ -1,21 +1,23 @@
 # 🧪 Testing and Validation
 
 <!-- release-state -->
-Latest release: v1.4.0
+Latest release: v1.4.1
 Release status: published
 Development static checks: 31
 Execution evidence: 64-bit only
 32-bit follow-up: #29, v1.5.0, contributor-dependent
 <!-- /release-state -->
 
-The 31 development checks are the earlier 25 rules plus the six release-state rules of #50, on `main` since #130. The source pin is updated only after a wiki revision is published and verified. Earlier dated counts below remain historical.
+v1.4.1's 31 static checks are the earlier 25 rules plus the six release-state rules of #50. The source pin is updated only after a wiki revision is published and verified. Earlier dated counts below remain historical.
 
+> **v1.4.1: the suite invokes 93 cases; the release certification record is in [`EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md).**
+>
 > **Published v1.4.0: 80 cases · 643 assertions · 0 failures · 64-bit Excel.**
 
 <div align="center">
 
-[![Cases](https://img.shields.io/badge/Cases-80-217346?style=flat-square)](#%EF%B8%8F-what-the-suite-covers)
-[![Assertions](https://img.shields.io/badge/Assertions-643-d97706?style=flat-square)](#%EF%B8%8F-what-the-suite-covers)
+[![Cases](https://img.shields.io/badge/Cases-93-217346?style=flat-square)](#%EF%B8%8F-what-the-suite-covers)
+[![Assertions](https://img.shields.io/badge/v1.4.0_Assertions-643-d97706?style=flat-square)](#%EF%B8%8F-what-the-suite-covers)
 [![Helpers](https://img.shields.io/badge/Assertion_Helpers-8-00599C?style=flat-square)](#-the-assertion-library)
 [![Log](https://img.shields.io/badge/Output-Worksheet_Log-0f766e?style=flat-square)](#-output)
 
@@ -111,7 +113,7 @@ and timer diagnostics before concluding that the backend is defective.
 - `StartTimer` session-state transitions across **all six backends**
 - `ElapsedSeconds` and `ElapsedTime` across all backends
 - formatting an already measured value without a second sample
-- `ElapsedTime` across and beyond the `Long` boundary, up to the 1E+15 s domain (on `main` for v1.4.1)
+- `ElapsedTime` across and beyond the `Long` boundary, up to the 1E+15 s domain (from v1.4.1)
 - aligned-start timing across all backends
 - raw and cached accessors after a QPC measurement
 - backend 4 `timeGetSystemTime` low-level behaviour
@@ -143,7 +145,7 @@ and timer diagnostics before concluding that the backend is defective.
 - failed QPC and `timeGetSystemTime` start/end reads, invalid `MMTIME` format,
   checkpoint read failure, and `LastReadStatus` after a strict raise
 - blank-key validation in the shared TW manager
-- next-tick alignment: loop-read failure and spin-guard timeout for QPC and method 4, strict and non-strict (on `main` for v1.4.1)
+- next-tick alignment: loop-read failure and spin-guard timeout for QPC and method 4, strict and non-strict (from v1.4.1)
 
 </details>
 
@@ -175,8 +177,8 @@ and timer diagnostics before concluding that the backend is defective.
 - Calculation baseline validity, deliberate exemption, overlapping requests,
   and the rule against inventing a synthetic baseline
 - `ResetEnvironment` idempotence
-- TW instance keys past the `Long` boundary and at exhaustion (on `main` for v1.4.1)
-- the demo buttons' fallback action (on `main` for v1.4.1)
+- TW instance keys past the `Long` boundary and at exhaustion (from v1.4.1)
+- the demo buttons' fallback action (from v1.4.1)
 - **`Class_Terminate`** releasing a shared TW session with all five Application flags restored
 - **instance-key reuse**: 75 create/destroy cycles asserting exact session accounting
 
@@ -191,7 +193,7 @@ and timer diagnostics before concluding that the backend is defective.
 - order independence, and proof the caller's array is never reordered
 - percentile bounds at rank 0, 50 and 100
 - single-sample behaviour, supported-domain validation, and non-finite/negative rejection
-- the 1E+15 s domain bound and the former `[0, 1E+200]` overflow (on `main` for v1.4.1)
+- the 1E+15 s domain bound and the former `[0, 1E+200]` overflow (from v1.4.1)
 - empty-vector, invalid-percentile, undefined-CV, and bad-threshold behaviour
 - fail-safe contamination and text output when CV is undefined
 - harness sample counts, all-positive samples, blank-name rejection, and
@@ -238,7 +240,16 @@ Progress appears in the status bar as the run proceeds.
 
 Three distinct things, kept separate on purpose.
 
-**Latest published tagged evidence — v1.4.0.** Released 31 August 2026 at
+**Latest release — v1.4.1.** Released 30 November 2026. The suite invokes
+**93 cases**, and the gate has **31 static checks**. The release certification
+record (exact source SHA, Excel build and bitness, case and assertion counts,
+and the package and manifest digests) is in
+[`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md)
+and on the **[release page](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.1)**.
+The workbook is published only inside `VBA-Performance-Manager-v1.4.1.zip`,
+together with `LICENSE` and `NOTICE`, beside `release-manifest.json` (#72).
+
+**Previous published evidence — v1.4.0.** Released 31 August 2026 at
 `a5390b4c6ca56ebbd87eca121b5167ee5dc09963`: **80 cases, 643 assertions,
 0 failures**, on Microsoft 365 Excel **64-bit**, Version 2607,
 Build 16.0.20228.20188. The retained static result is **12/12**.
@@ -258,12 +269,12 @@ The manifest names the workbook `PERFORMANCE MANAGER.xlsm`; GitHub's uploaded
 asset uses dots. The matching digest establishes file identity, not an automated
 source-to-workbook build. Tagged source is authoritative; packaging is manual.
 
-**Previous published evidence — v1.3.0.** Its historical release record remains
+**Earlier published evidence — v1.3.0.** Its historical release record remains
 **72 cases, 511 assertions, 0 failures** on 64-bit Excel. It is not the current
 suite or certification baseline.
 
-**Current development — v1.4.1.** No v1.4.1 release certification is claimed.
-As verified on 28 October 2026, `main` at `b32d7af` and `release/v1.4.1`
+**Increment evidence on the way to v1.4.1.** The dated runs below preceded the
+release and are not its certification. As verified on 28 October 2026, `main` at `b32d7af` and `release/v1.4.1`
 at `c42c19b` each passed **16 static checks**, including strict-provenance
 fixtures, two compile-safety checks and immutable workflow pins. As verified
 on 3 November 2026, `main` at `cac3a4c` (PR #100) and `release/v1.4.1` at
@@ -285,17 +296,17 @@ on 3 November 2026, `main` at `cac3a4c` (PR #100) and `release/v1.4.1` at
   certified evidence in `tools/certified-evidence.json`, which is never
   rewritten (#89).
 
-That numbering is the 3 November gate. Since #130, the six release-state
-checks of #50 take positions 25–30 and the README-facts check is check 31;
+That numbering is the 3 November gate. In v1.4.1 the six release-state
+checks of #50 (#130) take positions 25–30 and the README-facts check is check 31;
 [`tools/gate_checks.py`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/tools/gate_checks.py) holds the current list.
 
 CI on that branch also runs Ruff, strict mypy, actionlint, unittest discovery
 over `tools/` (#81) and the workflow hardening tests (#80). Dependabot, a
 weekly external-link check and an OpenSSF Scorecard workflow for the default
 branch were added with #85. The published
-v1.4.0 result above remains 12/12. Branch heads and fixture counts move with development.
-Work is tracked in the [v1.4.1 milestone](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/milestone/4) and its release evidence in
-[`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/release/v1.4.1/docs/releases/v1.4.1/EVIDENCE.md); the former implementation plan was
+v1.4.0 result above remains 12/12.
+Work was tracked in the [v1.4.1 milestone](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/milestone/4); its release evidence is in
+[`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md); the former implementation plan was
 retired by #90. PRs #67, #79 and #100 have integrated the tooling into `main`.
 As verified on 8 November 2026, #33's sticky Calculation exemption and lifecycle coverage reached main through #106 and #117. The later timer rollback and printer-delay corrections reached main through #118 and #123. As verified on 11 November 2026, #44, #30, #35, #73 and #32 reached main through #148 as `beb7e69`. The integrated source run on `3d61981`, whose tree is identical, passed 93 cases and 861 assertions with zero failures and completed cleanup on Excel 16.0.20430.20180, 64-bit. This is increment evidence, not final v1.4.1 release certification.
 #77's measurement examples and the local Excel tools of #138 and #11 reached main through #151 as `8e1f012`. Its VBA is byte-identical to `307c703`, which passed 93 cases and 861 assertions, ran all four measurement examples with zero failed reads and rejected samples, and passed workbook Sync and Export on the same Excel host. The tools are described in [`docs/LOCAL_EXCEL_TOOLS.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/LOCAL_EXCEL_TOOLS.md); `tools/Invoke-ExcelBatch.ps1` runs several commits from one manifest; review a pull request's whole diff, `tools/` included, before batching its head, because its code runs with your user's rights. The documentation audit of every tracked Markdown file (#159–#161) reached main through #162 as `0715216`; it is documentation only. The [release procedure](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/RELEASING.md) now states the release-state order: publish the wiki, pin it, update the README claims, then tag.
@@ -305,8 +316,7 @@ record new execution evidence against the actual candidate SHA.
 
 **32-bit boundary.** Real Office 32-bit execution is still unverified.
 [#29](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/29) remains
-open in v1.5.0 and contributor-dependent, not an unconditional v1.4.1 release gate when no real
-host is available. Shared arithmetic tests do not certify native 32-bit binding.
+open in v1.5.0 and contributor-dependent; it was not a v1.4.1 release gate. Shared arithmetic tests do not certify native 32-bit binding.
 
 ---
 

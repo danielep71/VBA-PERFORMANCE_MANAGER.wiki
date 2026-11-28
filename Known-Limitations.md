@@ -66,13 +66,14 @@ distinct state from "the baseline was Automatic". The manager will not guess:
 - `TW_CalculationExempted` reports the exemption;
 - a strict participant causes `TW_Turn_OFF` to raise.
 
-**Open defect — [#33](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/33):**
-the apply guard does not check the recorded exemption flag. A later manager
-operation can re-enter Calculation handling if its other conditions are met.
-Do not treat the flag as proof that Calculation will remain untouched for the
-whole scope. Keep the workbook set stable and end the scope explicitly before
-changing host lifecycle. The sticky-exemption correction and deterministic
-lifecycle coverage are planned for v1.4.1, not shipped in v1.4.0.
+**Fixed in v1.4.1 — [#33](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/33):**
+the exemption now lasts for the rest of the shared scope. An exempt scope never
+reads, writes or restores Calculation, and final teardown clears the exemption;
+regression cases 81–85 cover it. In v1.4.0 and earlier, the apply guard does not
+check the recorded exemption flag, so a later manager operation can re-enter
+Calculation handling; do not treat the flag as proof on those releases. In every
+release, keep the workbook set stable and end the scope explicitly before
+changing host lifecycle.
 
 ---
 
@@ -90,15 +91,15 @@ for backend 2.
 > [!NOTE]
 > This is a materially smaller untested surface than the whole branch, but it is
 > not zero. The source retains **32-bit compatibility branches, not real
-> 32-bit execution certification**. v1.4.0 shipped certified on 64-bit only;
+> 32-bit execution certification**. v1.4.0 shipped certified on 64-bit only, and v1.4.1's execution evidence is 64-bit only;
 > [#29](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/29) remains
 > open for real-host evidence. Shared arithmetic is not a substitute for it.
 
 v1.4.1 retains pre-VBA7 legacy 32-bit, VBA7 Win32 and VBA7 Win64 source compatibility. It imposes no new Office 2010/VBA7 minimum and removes no retained family. Pre-VBA7 is best-effort and execution-unverified; no numeric oldest Office release is certified, and not every older version is promised. Only the exact Excel builds and source SHAs in the execution evidence are certified.
 
-A qualified contributor can certify an older host by importing the exact candidate into a clean workbook, compiling, running the full suite and applicable native backend paths, and recording SHA, Excel build, runtime family, Office bitness, assertions, failures and completion/cleanup. VBA7 32-bit evidence does not certify pre-VBA7. #29 remains contributor-dependent v1.5.0 work, not a v1.4.1 blocker. Any future removal requires an explicit compatibility/versioning decision outside this patch.
+A qualified contributor can certify an older host by importing the exact candidate into a clean workbook, compiling, running the full suite and applicable native backend paths, and recording SHA, Excel build, runtime family, Office bitness, assertions, failures and completion/cleanup. VBA7 32-bit evidence does not certify pre-VBA7. #29 remains contributor-dependent v1.5.0 work; it was not a v1.4.1 blocker. Any future removal requires an explicit compatibility/versioning decision outside this patch.
 
-The paired #34 source documentation records this policy in README requirements and RELEASING legacy-host evidence; until its PR merges, this wiki revision is the prepared support-policy baseline.
+The #34 source documentation records this policy in README requirements and RELEASING legacy-host evidence.
 
 ---
 
@@ -342,7 +343,7 @@ published and `Err` carries the diagnosis. It does not mean nothing failed.
 
 ## 📆 Changed in v1.4.0
 
-This page documents the **released v1.4.0 contract**, certified on the stated
+This section records the changes **released in v1.4.0**, certified on the stated
 64-bit Excel host. Real Office 32-bit execution remains unverified. See
 **[published evidence](Testing-and-Validation#-what-the-published-evidence-proves)**.
 Full change detail is in

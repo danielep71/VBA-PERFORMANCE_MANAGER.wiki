@@ -7,7 +7,7 @@
 [![Files](https://img.shields.io/badge/Files-2_Required-217346?style=flat-square)](#-required-files)
 [![References](https://img.shields.io/badge/References-None-00599C?style=flat-square)](#-requirements)
 [![Import order](https://img.shields.io/badge/Import_Order-Module_First-d97706?style=flat-square)](#%EF%B8%8F-import-order-matters)
-[![Version](https://img.shields.io/badge/Release-1.4.0-6f42c1?style=flat-square)](Version-History)
+[![Version](https://img.shields.io/badge/Release-1.4.1-6f42c1?style=flat-square)](Version-History)
 
 </div>
 
@@ -22,18 +22,20 @@
 
 Both are required. The class will not compile without the module.
 
-For the published runtime, take both files from **[tag v1.4.0](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/tree/v1.4.0)**,
+For the published runtime, take both files from **[tag v1.4.1](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/tree/v1.4.1)**,
 not a mixture of release and development revisions. The prebuilt demo workbook
-and manifest are **[release assets](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.0)**;
+and the provenance manifest are **[release assets](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.1)**;
 see [Testing and Validation](Testing-and-Validation#-what-the-published-evidence-proves)
-for the exact source SHA, asset-name distinction and hashes.
+and [`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md)
+for the exact source SHA and hashes.
 
-For the next release (v1.4.1 onward), the documented workbook distribution is
-`VBA-Performance-Manager-vX.Y.Z.zip`, containing `PERFORMANCE MANAGER.xlsm`,
-`LICENSE` and `NOTICE`. Compare the ZIP and extracted-file hashes with the
-release provenance, and keep all three files together when redistributing.
-This is the next-release procedure, not a claim that a v1.4.1 package has been
-published or tested. The v1.4.0 assets and historical terms remain unchanged.
+From v1.4.1 the workbook is published only inside
+`VBA-Performance-Manager-v1.4.1.zip`, which holds exactly
+`PERFORMANCE MANAGER.xlsm`, `LICENSE` and `NOTICE` (#72). Compare the ZIP and
+extracted-file hashes with the release provenance, and keep all three files
+together when redistributing. v1.4.0 and earlier published the bare workbook
+as `PERFORMANCE.MANAGER.xlsm` under the MIT licence; those assets and terms
+remain unchanged.
 See [release package verification](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/INSTALLATION.md#release-workbook-package).
 
 For the full source-first deployment, verification, upgrade, recovery, and
@@ -96,16 +98,16 @@ Repeat step 8 until the command greys out.
 
 > [!IMPORTANT]
 > Source compatibility and execution certification are different claims. The
-> published v1.4.0 evidence is Excel for Microsoft 365 **64-bit** only. It is
-> not real 32-bit or pre-VBA7 execution evidence.
+> v1.4.1 and v1.4.0 execution evidence is Excel for Microsoft 365 **64-bit**
+> only. It is not real 32-bit or pre-VBA7 execution evidence.
 
 ### Office/VBA support policy
 
 v1.4.1 retains pre-VBA7 legacy 32-bit, VBA7 Win32 and VBA7 Win64 source compatibility. It imposes no new Office 2010/VBA7 minimum and removes no retained family. Pre-VBA7 is best-effort and execution-unverified; no numeric oldest Office release is certified, and not every older version is promised. Only the exact Excel builds and source SHAs in the execution evidence are certified.
 
-A qualified contributor can certify an older host by importing the exact candidate into a clean workbook, compiling, running the full suite and applicable native backend paths, and recording SHA, Excel build, runtime family, Office bitness, assertions, failures and completion/cleanup. VBA7 32-bit evidence does not certify pre-VBA7. #29 remains contributor-dependent v1.5.0 work, not a v1.4.1 blocker. Any future removal requires an explicit compatibility/versioning decision outside this patch.
+A qualified contributor can certify an older host by importing the exact candidate into a clean workbook, compiling, running the full suite and applicable native backend paths, and recording SHA, Excel build, runtime family, Office bitness, assertions, failures and completion/cleanup. VBA7 32-bit evidence does not certify pre-VBA7. #29 remains contributor-dependent v1.5.0 work; it was not a v1.4.1 blocker. Any future removal requires an explicit compatibility/versioning decision outside this patch.
 
-The paired #34 source documentation records this policy in README requirements and RELEASING legacy-host evidence; until its PR merges, this wiki revision is the prepared support-policy baseline.
+The #34 source documentation records this policy in README requirements and RELEASING legacy-host evidence.
 
 ---
 
@@ -145,8 +147,9 @@ Results are written to a dedicated worksheet log and summarised in the Immediate
 
 > [!IMPORTANT]
 > Require a complete run with zero failures and the expected case inventory for
-> the exact source revision. Published v1.4.0 evidence is 80 cases and 643
-> assertions; future suites may change. Do not accept a truncated zero-failure
+> the exact source revision. The v1.4.1 suite invokes 93 cases; its certified
+> counts are in [`EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md). Published v1.4.0 evidence is 80 cases
+> and 643 assertions; future suites may change. Do not accept a truncated zero-failure
 > run or hard-code an older release's counts into future acceptance checks.
 
 ---
@@ -167,7 +170,9 @@ undefined coefficient-of-variation handling and made unqualified measurement
 targets resolve against `ThisWorkbook`. v1.4.0 additionally rejects start-fallback
 samples, uses negative evidence-publication sentinels, and lets the numeric
 legacy overhead helper raise when no sample survives. Its text helper renders
-only that expected condition as `undefined (...)`. See **[Version History](Version-History)**
+only that expected condition as `undefined (...)`. v1.4.1 rejects statistics
+observations above 1E+15 seconds with `ERR_CPM_STATS_OUT_OF_DOMAIN` and adds
+`ERR_TW_KEY_SPACE_EXHAUSTED`. See **[Version History](Version-History)**
 and the canonical **[CHANGELOG.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/CHANGELOG.md)**.
 
 ---

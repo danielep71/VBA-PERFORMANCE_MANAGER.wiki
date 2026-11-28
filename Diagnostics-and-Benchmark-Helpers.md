@@ -184,7 +184,7 @@ This is the quickest way to see, on **your** hardware, why method 5 is the defau
 
 ## 📆 Changed in v1.4.0
 
-This page documents the **released v1.4.0 contract**, certified on the stated
+This section records the changes **released in v1.4.0**, certified on the stated
 64-bit Excel host. Real Office 32-bit execution remains unverified. See
 **[published evidence](Testing-and-Validation#-what-the-published-evidence-proves)**.
 Full change detail is in

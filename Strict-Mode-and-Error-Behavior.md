@@ -59,9 +59,9 @@ Contract violations always raise, regardless of the setting, because no fallback
 - a blank procedure name passed to `MeasureProcedure`
 - a blank baseline procedure name
 - an undefined coefficient of variation or negative CV threshold
-- a timing vector containing negative or non-finite observations (on `main` for v1.4.1, also any above 1E+15 s)
+- a timing vector containing negative or non-finite observations (from v1.4.1, also any above 1E+15 s)
 - a blank instance key in the shared TW manager
-- an exhausted shared instance-key space (on `main` for v1.4.1)
+- an exhausted shared instance-key space (from v1.4.1)
 
 > [!IMPORTANT]
 > There is no sensible fallback for "compute the median of nothing". These are programming errors, not environment conditions.

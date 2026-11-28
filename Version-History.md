@@ -1,16 +1,17 @@
 # 📜 Version History
 
 <!-- release-state -->
-Latest release: v1.4.0
+Latest release: v1.4.1
 Release status: published
 Development static checks: 31
 Execution evidence: 64-bit only
 32-bit follow-up: #29, v1.5.0, contributor-dependent
 <!-- /release-state -->
 
-The 31 development checks are the earlier 25-check gate plus #50's six release-state rules, on `main` since #130. Dated counts below describe their historical checkpoints; published v1.4.0 certification is unchanged.
+v1.4.1's 31 static checks are the earlier 25-check gate plus #50's six release-state rules. Dated counts below describe their historical checkpoints; the published certification of earlier releases is unchanged.
 
-Release history and current development status for VBA Performance Manager.
+Release history for VBA Performance Manager. Work after v1.4.1 is recorded under
+`[Unreleased]` in the changelog.
 
 The authoritative technical record is
 **[CHANGELOG.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/CHANGELOG.md)**.
@@ -18,8 +19,7 @@ This page is a navigable summary, not a second release ledger.
 
 <div align="center">
 
-[![Current](https://img.shields.io/badge/Current-1.4.0-6f42c1?style=flat-square)](#-version-140)
-[![Development](https://img.shields.io/badge/Development-1.4.1_Unreleased-d97706?style=flat-square)](#-unreleased--targeting-v141)
+[![Current](https://img.shields.io/badge/Current-1.4.1-6f42c1?style=flat-square)](#-version-141)
 [![SemVer](https://img.shields.io/badge/Versioning-SemVer-00599C?style=flat-square)](#versioning-policy)
 [![Releases](https://img.shields.io/badge/Downloads-Releases-2ea44f?style=flat-square)](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases)
 
@@ -29,8 +29,8 @@ This page is a navigable summary, not a second release ledger.
 
 | Version | Date | Status | Theme |
 |:---:|:---:|---|---|
-| **[Unreleased](#-unreleased--targeting-v141)** | — | Development | Boundary hardening · failure paths · release assurance |
-| **[1.4.0](#-version-140)** | 2026-08-31 | Current | Measurement integrity · backend-homogeneous samples |
+| **[1.4.1](#-version-141)** | 2026-11-30 | Current | Boundary hardening · failure paths · release assurance |
+| **[1.4.0](#-version-140)** | 2026-08-31 | Superseded | Measurement integrity · backend-homogeneous samples |
 | **[1.3.0](#-version-130)** | 2026-08-16 | Superseded | Evidence · named values · honest measurement failures |
 | **[1.2.0](#-version-120)** | 2026-08-16 | Superseded | Correctness hardening · measurement vectors · statistics |
 | **[1.1.0](#-version-110)** | 2026-04-19 | Superseded | Structured checkpoints and reporting |
@@ -38,29 +38,77 @@ This page is a navigable summary, not a second release ledger.
 
 ---
 
-## 🧭 Unreleased — targeting v1.4.1
+## 🧭 Version 1.4.1
 
-**Theme: boundary hardening and contract definition.**
+**Release date:** 2026-11-30
 
-The [milestone](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/milestone/4)
-owns numerical boundaries, timer-period rollback, sticky Calculation exemption,
-deterministic failure/lifecycle coverage, compile-safety controls, immutable
-action pins, documentation consistency and a rebuilt demo. These are milestone scope, not claims about the released runtime. Real Office 32-bit certification
-remains contributor-dependent under #29 in v1.5.0; the official add-in is deferred to v1.5.0.
+**Theme: boundary hardening, failure paths and release assurance.**
 
-As verified on 28 October 2026, #49/#51/#45/#46 and the #69–#71 tooling
-follow-ups are integrated into `main` through PRs #67 and #79. Current `main`
-and `release/v1.4.1` had **16 static checks**; retained v1.4.0 evidence remains
-**12/12**. As verified on 3 November 2026, `release/v1.4.1` has **25**, adding
-the tracked VBA component inventory (#82), the tracked-binary review (#84), the
-Markdown link check (#85), five VBA source-rule and layout checks (#83) and the
-README facts check (#89). PR #100 brought them to `main` as `cac3a4c`, which also
-had 25 at that checkpoint. #33's runtime change was withdrawn for that merge. As verified on 8 November 2026, its implementation and lifecycle coverage subsequently reached main through #106 and #117; the timer rollback and printer-delay corrections followed through #118 and #123. As verified on 11 November 2026, PR #148 brought #44, #30, #35, #73 and #32 to main as `beb7e69`, after an integrated Excel run of 93 cases, 861 assertions and 0 failures. PR #151 followed as `8e1f012` with #77's measurement examples, which now require zero failed reads and zero rejected samples, and the local Excel tools of #138 and #11. A documentation audit (#159–#161) followed through #162 as `0715216`: it corrected README, INSTALLATION, CONTRIBUTING, RELEASING, SECURITY, the CHANGELOG and `docs/`, and added a "Changed in v1.4.1 (unreleased)" summary to the README. #72's ZIP packaging/tooling is implemented, while the actual package,
-hashes and extracted-workbook smoke test remain pending. These additions are
-not a new Excel certification. Current status lives in the issues of the
-[v1.4.1 milestone](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/milestone/4), and the release evidence in
-[`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/release/v1.4.1/docs/releases/v1.4.1/EVIDENCE.md); the former implementation plan was
-retired by #90.
+v1.4.1 is a patch release on v1.4.0. It removes overflows at the edges of the
+supported numeric domains, makes a failed aligned start release what it
+acquired, keeps a Calculation exemption for the whole shared scope, ships the
+workbook in a package that carries its licence, and extends the static and
+local-Excel assurance around the source. The public API is unchanged apart from
+one new named error, and the project is relicensed to Apache 2.0.
+
+| | |
+|---|---|
+| Status | **Published, latest release** |
+| Certification | Recorded in [`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md) and on the release page; the suite invokes 93 cases; 31 static checks |
+| Assets | [`VBA-Performance-Manager-v1.4.1.zip` (workbook, `LICENSE`, `NOTICE`) and provenance manifest](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.1) |
+| Licence | Apache License 2.0; v1.4.0 and earlier remain available under MIT |
+| Architecture boundary | 32-bit source branches retained; real 32-bit execution unverified (#29, v1.5.0, contributor-dependent) |
+
+### 🛠️ Behavior that differs from v1.4.0
+
+| Area | v1.4.0 | v1.4.1 |
+|---|---|---|
+| `ElapsedTime` range | A supplied value above 2,147,483,647 seconds raises a VBA overflow | 0 to 1E+15 seconds formatted exactly; values outside are clamped to that range (#30) |
+| Statistics domain | Values up to 1E+300 accepted, so a large value can overflow `Stats_StdDev` | Values above 1E+15 seconds raise `ERR_CPM_STATS_OUT_OF_DOMAIN` (#32) |
+| TW instance keys | The shared key seed overflows after 2,147,483,647 keys | Counts exactly to 1E+15 keys, then raises the new `ERR_TW_KEY_SPACE_EXHAUSTED` (`vbObjectError + 2204`) (#35) |
+| Aligned method-3 start | A strict alignment timeout leaves the 1 ms timer period requested | The period that attempt acquired is released before the original error is re-raised (#31) |
+| Calculation exemption | Once a workbook reappears, a later begin, update or end can force Calculation back to Manual, and teardown can restore a stale baseline | The exemption lasts for the rest of the shared scope; an exempt scope never reads, writes or restores Calculation (#33) |
+| Demo buttons (demo module only) | A button built without an action macro raises Excel's "Cannot run the macro" | A fallback shows a message naming the button and changes no state (#73) |
+
+### ✨ Distribution and assurance
+
+- The workbook is published only inside `VBA-Performance-Manager-v1.4.1.zip`,
+  with the tagged `LICENSE` and `NOTICE`; release provenance accepts only that
+  package and records each member's SHA-256 (#72). The demo workbook is built
+  from the checked-out source by a script and gains a **Run Benchmark** action (#47).
+- The regression suite grows from 80 to 93 cases, covering the fixes above,
+  next-tick alignment failure branches (#44), Pause method 3's coarse wait
+  (#74), worker fault-seam isolation (#75) and documented strict error codes
+  (#76). The measurement examples withhold statistics when a read failed or a
+  sample was rejected (#77).
+- The static gate grows from 12 to 31 checks, among them compile safety (#45),
+  immutable action pins (#46), the tracked component inventory (#82), binary
+  review (#84), Markdown links (#85), per-component VBA source rules (#83),
+  README facts (#89) and the release-state rules that tie README and this wiki
+  to the tags (#50). Static checks do not replace Excel execution.
+- A local Excel runner and supervised certification launchers run the suite in
+  desktop Excel from an exact, clean checkout (#11, #115, #138).
+- The retained Office/VBA source families and what is certified for older hosts
+  are set by the Office/VBA support policy (#34); see
+  [Installation and Import](Installation-and-Import#officevba-support-policy).
+
+Increment runs made while v1.4.1 was assembled, such as 93 cases, 861
+assertions and 0 failures at `3d61981` on 11 November 2026, are listed in the
+evidence record. They are increment evidence, not the release certification.
+
+### ⚠️ Upgrade notes
+
+- Import `M_cPM_TIMEWASTERS.bas` and `cPerformanceManager.cls` from the same
+  tag, module first, then recompile.
+- Code that passes timing observations above 1E+15 seconds to the statistics
+  functions now receives `ERR_CPM_STATS_OUT_OF_DOMAIN` instead of a result or an
+  overflow.
+- Download the ZIP package, not a bare workbook, and keep `LICENSE` and
+  `NOTICE` with the workbook if you redistribute it.
+
+> [!IMPORTANT]
+> The authoritative ledger is **[CHANGELOG.md](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/CHANGELOG.md)**. This summary
+> lists what matters to callers; the changelog's 1.4.1 section has every entry.
 
 ---
 
@@ -80,7 +128,7 @@ work started earlier on the line.
 
 | | |
 |---|---|
-| Status | **Published, latest release** |
+| Status | **Published; superseded by v1.4.1** |
 | Tag target | `a5390b4c6ca56ebbd87eca121b5167ee5dc09963` |
 | Certification | 80 cases · 643 assertions · 0 failures; Microsoft 365 Excel 64-bit Version 2607 Build 16.0.20228.20188; 12 static checks |
 | Assets | [Workbook and provenance manifest](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.0) |

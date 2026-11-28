@@ -6,7 +6,7 @@
 
 [![Layers](https://img.shields.io/badge/Internal_Layers-11-217346?style=flat-square)](#-internal-layers)
 [![Dispatch](https://img.shields.io/badge/Backend_Dispatch-Single_Site-00599C?style=flat-square)](#%EF%B8%8F-single-site-backend-dispatch)
-[![Errors](https://img.shields.io/badge/Named_Errors-30-0f766e?style=flat-square)](#-error-number-allocation)
+[![Errors](https://img.shields.io/badge/Named_Errors-31-0f766e?style=flat-square)](#-error-number-allocation)
 
 </div>
 
@@ -152,7 +152,7 @@ Keys come from a module-level counter, not `ObjPtr`.
 >
 > The counter and the session store share a module-global lifetime, so a project reset clears both together — a key can never be reissued while a stale registration survives.
 
-On `main` for v1.4.1, unreleased ([#35](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/35)): the counter is a `Double`, exact up to 1E+15 keys, and beyond that it raises `ERR_TW_KEY_SPACE_EXHAUSTED` instead of wrapping, because a live instance can hold a cached key. Released v1.4.0 keeps a `Long` counter, which overflows after 2,147,483,647 keys.
+From v1.4.1 ([#35](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/35)), the counter is a `Double`, exact up to 1E+15 keys, and beyond that it raises `ERR_TW_KEY_SPACE_EXHAUSTED` instead of wrapping, because a live instance can hold a cached key. v1.4.0 and earlier keep a `Long` counter, which overflows after 2,147,483,647 keys.
 
 ---
 
@@ -184,7 +184,7 @@ tested without becoming a cross-project consumer API.
 | `+1000` – `+1014` | Core timing and environment |
 | `+1020` – `+1021` | Checkpoint contracts |
 | `+1030` – `+1037` | Statistics and harness |
-| `+2200` – `+2204` | Shared TW sessions (`+2204` on `main` for v1.4.1) |
+| `+2200` – `+2204` | Shared TW sessions (`+2204` from v1.4.1) |
 | `+2600` – `+2601` | Report output |
 
 Gaps between groups are intentional, so a new error can join any group without disturbing the others. All are named constants, so no bare `vbObjectError` offset appears anywhere in the code. They are exposed as the public `cPM_Error` and `cPM_TWError` enums, so callers can trap a specific condition by name rather than by a magic offset.

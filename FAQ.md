@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[![Version](https://img.shields.io/badge/Version-1.4.0-4c1d95?style=flat-square)](Version-History)
+[![Version](https://img.shields.io/badge/Version-1.4.1-4c1d95?style=flat-square)](Version-History)
 [![Files](https://img.shields.io/badge/Files-2_Required-217346?style=flat-square)](Installation-and-Import)
 [![Backend](https://img.shields.io/badge/Use-Method_5-c2185b?style=flat-square)](Timer-Methods)
 
@@ -276,6 +276,22 @@ No. It is a utility for demos, tests and simple waits. Sub-millisecond waits are
 ## 🔄 Versions
 
 <details>
+<summary><strong>What changes matter when upgrading to 1.4.1?</strong></summary>
+
+<br>
+
+Replace both files from the same tag, module first. v1.4.1 is a patch release
+with no public API removal. Statistics now reject timing observations above
+1E+15 seconds with `ERR_CPM_STATS_OUT_OF_DOMAIN`, `ElapsedTime` formats values
+up to that bound instead of overflowing, and the new
+`ERR_TW_KEY_SPACE_EXHAUSTED` is raised only after 1E+15 instance keys. A
+Calculation exemption now lasts for the whole shared scope. From v1.4.1 the
+project is licensed under Apache 2.0, and the workbook ships in a ZIP with
+`LICENSE` and `NOTICE`. See **[Version History](Version-History#-version-141)**.
+
+</details>
+
+<details>
 <summary><strong>What changes matter when upgrading to 1.4.0?</strong></summary>
 
 <br>
@@ -300,11 +316,11 @@ as `undefined (...)`. Earlier 1.2.0 behavior changes still apply:
 
 Attached to the **[Releases](https://github.com/danielep71/vba-performance_manager/releases)**, not versioned in the repository — binary Excel files do not diff, so every update would store a full copy.
 
-The published v1.4.0 workbook remains a standalone historical asset. From the
-next release, download the ZIP containing the workbook, `LICENSE` and `NOTICE`;
+From v1.4.1, download `VBA-Performance-Manager-v1.4.1.zip` from the
+**[v1.4.1 release page](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.1)**. It holds the workbook, `LICENSE` and `NOTICE`;
 verify its hashes and retain those files together as described in
-[Installation and Import](Installation-and-Import). No v1.4.1 package or Excel
-certification is claimed here.
+[Installation and Import](Installation-and-Import). The published v1.4.0
+workbook remains a standalone historical asset.
 
 </details>
 

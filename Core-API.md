@@ -6,7 +6,7 @@
 
 [![Members](https://img.shields.io/badge/Public_Members-44-217346?style=flat-square)](#-full-public-surface)
 [![Model](https://img.shields.io/badge/Model-Session_Bound-00599C?style=flat-square)](#-the-session-model)
-[![Version](https://img.shields.io/badge/Release-1.4.0-6f42c1?style=flat-square)](Version-History)
+[![Version](https://img.shields.io/badge/Release-1.4.1-6f42c1?style=flat-square)](Version-History)
 
 </div>
 
@@ -134,10 +134,11 @@ The presentation companion. Two modes:
 > When you need both the number and the string, measure once and format that value. Two bare calls report two different measurements.
 
 > [!NOTE]
-> Released v1.4.0 splits whole seconds through `Long`, so a supplied value above
-> 2,147,483,647 seconds (about 68 years) raises an overflow. On `main` for v1.4.1,
-> unreleased ([#30](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/30)), any value from 0 to 1E+15 seconds formats exactly, hours
-> never wrap at 24, negatives clamp to 0 and larger values to 1E+15.
+> From v1.4.1 ([#30](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/30)), any value from 0 to
+> 1E+15 seconds formats exactly, hours never wrap at 24, negatives clamp to 0
+> and larger values to 1E+15. v1.4.0 and earlier split whole seconds through
+> `Long`, so a supplied value above 2,147,483,647 seconds (about 68 years)
+> raises an overflow.
 
 > [!NOTE]
 > Nanosecond display precision is presentational. It does not imply measurement resolution at that scale.
@@ -346,7 +347,7 @@ Three rules:
 
 ## 📆 Changed in v1.4.0
 
-This page documents the **released v1.4.0 contract**, certified on the stated
+This section records the changes **released in v1.4.0**, certified on the stated
 64-bit Excel host. Real Office 32-bit execution remains unverified. See
 **[published evidence](Testing-and-Validation#-what-the-published-evidence-proves)**.
 Full change detail is in
