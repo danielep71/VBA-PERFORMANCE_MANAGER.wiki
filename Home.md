@@ -39,12 +39,12 @@
 <!-- release-state -->
 Latest release: v1.4.1
 Release status: published
-Development static checks: 31
+Development static checks: 32
 Execution evidence: 64-bit only
 32-bit follow-up: #29, v1.5.0, contributor-dependent
 <!-- /release-state -->
 
-v1.4.1's 31 static checks are the earlier 25-check gate plus the six release-state rules of #50. They are static checks, not Excel certification: the v1.4.1 certification record is in [`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md) and on the [release page](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.1). Earlier releases' certification is unchanged, and the dated counts below remain historical.
+v1.4.1's 31 static checks are the earlier 25-check gate plus the six release-state rules of #50. They are static checks, not Excel certification: the v1.4.1 certification record is in [`docs/releases/v1.4.1/EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md) and on the [release page](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.1). Earlier releases' certification is unchanged, and the dated counts below remain historical. The development gate adds a 32nd check, #211's review of repository references and maintainer wording.
 
 ## ✨ What this Wiki covers
 

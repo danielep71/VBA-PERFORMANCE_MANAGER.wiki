@@ -3,12 +3,12 @@
 <!-- release-state -->
 Latest release: v1.4.1
 Release status: published
-Development static checks: 31
+Development static checks: 32
 Execution evidence: 64-bit only
 32-bit follow-up: #29, v1.5.0, contributor-dependent
 <!-- /release-state -->
 
-v1.4.1's 31 static checks are the earlier 25-check gate plus #50's six release-state rules. Dated counts below describe their historical checkpoints; the published certification of earlier releases is unchanged.
+v1.4.1's 31 static checks are the earlier 25-check gate plus #50's six release-state rules. Dated counts below describe their historical checkpoints; the published certification of earlier releases is unchanged. The development gate adds a 32nd check, #211's review of repository references and maintainer wording.
 
 Release history for VBA Performance Manager. Work after v1.4.1 is recorded under
 `[Unreleased]` in the changelog.

@@ -3,12 +3,12 @@
 <!-- release-state -->
 Latest release: v1.4.1
 Release status: published
-Development static checks: 31
+Development static checks: 32
 Execution evidence: 64-bit only
 32-bit follow-up: #29, v1.5.0, contributor-dependent
 <!-- /release-state -->
 
-v1.4.1's 31 static checks are the earlier 25 rules plus the six release-state rules of #50. The source pin is updated only after a wiki revision is published and verified. Earlier dated counts below remain historical.
+v1.4.1's 31 static checks are the earlier 25 rules plus the six release-state rules of #50. The source pin is updated only after a wiki revision is published and verified. Earlier dated counts below remain historical. The development gate adds a 32nd check, #211's review of repository references and maintainer wording.
 
 > **Published v1.4.1: 93 cases · 861 assertions · 0 failures · 64-bit Excel.** The certification record is in [`EVIDENCE.md`](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/docs/releases/v1.4.1/EVIDENCE.md).
 >
